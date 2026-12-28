@@ -15,13 +15,14 @@ The app runs on one shared device on the table. It is a guide and record of the 
 - Status and agenda phases: checklists of the steps to carry out.
 - Always-visible overview of round, phase, speaker and players.
 - Correcting mistakes, and resuming an interrupted game.
+- A timestamped log of all actions of the current game.
 
 **Out of scope** (possible later additions)
 - Victory point and objective tracking.
 - Turn timers.
 - Tracking units, planets, technologies, trade goods held by players, or action cards.
 - The *Twilight's Fall* game mode from Thunder's Edge.
-- Several saved games at once, or syncing a game between devices.
+- Several saved games at once, logs of earlier games, or syncing a game between devices.
 
 ## 3. Context of use
 
@@ -97,6 +98,8 @@ Steps, in order:
 
 **UC-8 Use the app offline and keep it up to date.** The app is installed on the tablet from its web address, starts from its own icon and works without internet. The players can see which version is running.
 
+**UC-9 Look back at the game.** At any time during a game, a player opens the log to see what was done and when, for example to settle whether a card was already used, and then returns to the game. The log can be downloaded to keep it.
+
 ## 6. Functional requirements
 
 ### Setup
@@ -136,8 +139,15 @@ Steps, in order:
 - **FR-H1** Every change to the game can be undone and redone. At least the last 100 steps are kept.
 - **FR-H2** The undo and redo controls name the step they would revert or re-apply (for example "Cara picked Politics").
 - **FR-H3** Undo and redo are also available by keyboard: Ctrl/Cmd+Z, and Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y.
-- **FR-H4** The game, including its undo history, is saved on the device after every change and restored when the app is opened again.
-- **FR-H5** *New game* asks for confirmation, then discards the current game and its history.
+- **FR-H4** The game, including its undo history and log, is saved on the device after every change and restored when the app is opened again.
+- **FR-H5** *New game* asks for confirmation, then discards the current game, its history and its log.
+
+### Log
+- **FR-L1** A button in the header switches between the game and the log at any time during a game, and shows which of the two is open. Switching does not change the game, and undo and redo also work while the log is open.
+- **FR-L2** Every action that changes the game is logged with its date, time, round, phase and the same description as the undo control. Undo and redo are logged as actions of their own.
+- **FR-L3** Entries are never removed during a game, and their number is not limited.
+- **FR-L4** The log shows the newest entry first, in the device's time zone, with the date wherever the day changes.
+- **FR-L5** The complete log can be downloaded as a text file, oldest entry first. This works offline.
 
 ### Version
 - **FR-V1** The app shows its version and the build it was made from, with a link to the changelog.
@@ -148,7 +158,7 @@ Steps, in order:
 - **NFR-2 Offline and installable.** After the first visit, the app works without internet and can be installed to the home screen (PWA). Installed copies update themselves.
 - **NFR-3 Table usability.** Designed for a landscape tablet: on screens 1180 pixels wide or more, the header fits on one line; touch targets are at least 44 pixels; important information is readable from across the table. Player colors are always accompanied by names, so nothing relies on color alone.
 - **NFR-4 Privacy.** All game data stays on the device. The app sends no game data anywhere.
-- **NFR-5 Robustness.** A save is written immediately after each change, so closing the app straight away loses nothing. Missing, outdated or damaged saved data never stops the app from starting. If storage is full or unavailable, the game continues without saving.
+- **NFR-5 Robustness.** A save is written immediately after each change, so closing the app straight away loses nothing. Missing, outdated or damaged saved data never stops the app from starting. If storage is full, the undo history is left out of the save first, then the log. If nothing can be saved, the game continues without saving.
 - **NFR-6 Maintainability.** The game rules are implemented separately from the user interface and covered by automated tests. Game data (editions, factions, colors, strategy cards, checklist texts) lives in plain data files that are easy to edit.
 - **NFR-7 Hosting.** The built app can be served from any static host, including from a sub-path such as GitHub Pages.
 
@@ -162,7 +172,7 @@ Steps, in order:
 - **Technology:** Preact and TypeScript, built with Vite as an installable PWA. Tests use Vitest.
 - **Layers:**
   - `src/data/`: static game data (editions, factions, strategy cards, checklist steps).
-  - `src/game/`: the game logic. A pure reducer turns the current game state and an action into the next state (`reducer.ts`). Derived values such as pick order, initiative order and whether a player may pass are computed in `selectors.ts`. `history.ts` wraps the reducer with labelled undo/redo, and `storage.ts` saves and loads the game in the browser's local storage, with a format version.
+  - `src/game/`: the game logic. A pure reducer turns the current game state and an action into the next state (`reducer.ts`). Derived values such as pick order, initiative order and whether a player may pass are computed in `selectors.ts`. `history.ts` wraps the reducer with labelled undo/redo and keeps the log, `log.ts` formats the log for display and download, and `storage.ts` saves and loads the game in the browser's local storage, with a format version.
   - `src/ui/`: Preact components. The game screen is chosen by the current phase.
 - **State:** a single plain, serializable object holding the edition, players in seating order, round, phase, speaker, custodians status, 0 token holder, trade goods per card, picks, used cards, passed players and checklist progress.
 - **Versioning:** Semantic Versioning, with changes recorded in `CHANGELOG.md`. The version and build commit are added at build time.

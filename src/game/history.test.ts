@@ -11,7 +11,9 @@ const payload: StartGamePayload = {
   custodiansRemoved: false,
 };
 
-const run = (h: History, ...actions: HistoryAction[]) => actions.reduce(historyReducer, h);
+/** Runs the actions one second apart, continuing from the last log entry. */
+const run = (h: History, ...actions: HistoryAction[]) =>
+  actions.reduce<History>((acc, action) => historyReducer(acc, { ...action, at: (acc.log.at(-1)?.at ?? 0) + 1000 }), h);
 const started = () => run(emptyHistory(), { type: 'START_GAME', payload });
 
 describe('undo/redo history', () => {
@@ -80,5 +82,62 @@ describe('undo/redo history', () => {
   it('new game clears everything', () => {
     const h = run(started(), { type: 'PICK_CARD', cardId: 3 }, { type: 'NEW_GAME' });
     expect(h).toEqual(emptyHistory());
+  });
+});
+
+describe('log', () => {
+  const texts = (h: History) => h.log.map((e) => e.text);
+
+  it('starts with the start of the game', () => {
+    expect(started().log).toEqual([{ at: 1000, round: 1, phase: 'strategy', text: 'Start game' }]);
+  });
+
+  it('adds an entry for every action, undo and redo, and never removes one', () => {
+    const h = run(started(), { type: 'PICK_CARD', cardId: 3 }, { type: 'UNDO' }, { type: 'REDO' }, { type: 'UNDO' }, { type: 'PICK_CARD', cardId: 5 });
+    expect(texts(h)).toEqual([
+      'Start game',
+      'Ann picked Politics',
+      'Undo: Ann picked Politics',
+      'Redo: Ann picked Politics',
+      'Undo: Ann picked Politics',
+      'Ann picked Trade',
+    ]);
+    expect(h.log.map((e) => e.at)).toEqual([1000, 2000, 3000, 4000, 5000, 6000]);
+  });
+
+  it('records the round and phase the action was made in', () => {
+    const h = run(
+      started(),
+      ...[1, 2, 3, 4, 5].map((cardId) => ({ type: 'PICK_CARD', cardId }) as const),
+      { type: 'START_ACTION_PHASE' },
+      { type: 'ADVANCE' },
+      { type: 'UNDO' },
+      { type: 'UNDO' },
+    );
+    expect(h.log.slice(-4).map((e) => [e.phase, e.text])).toEqual([
+      ['strategy', 'Start action phase'],
+      ['action', "End of Ann's turn"],
+      ['action', "Undo: End of Ann's turn"],
+      ['action', 'Undo: Start action phase'],
+    ]);
+  });
+
+  it('does not log actions that change nothing', () => {
+    const h = started();
+    // Not possible in this phase, nothing to undo or redo, and a speaker dialog closed without a change.
+    const ignored: HistoryAction[] = [
+      { type: 'PASS' },
+      { type: 'UNDO' },
+      { type: 'REDO' },
+      { type: 'DISMISS_SPEAKER_PROMPT' },
+      { type: 'SET_SPEAKER', playerId: 'p1' },
+    ];
+    expect(run(h, ...ignored)).toBe(h);
+  });
+
+  it('keeps more entries than there are undo steps', () => {
+    let h = started();
+    for (let i = 0; i < HISTORY_LIMIT + 20; i++) h = run(h, { type: 'TOGGLE_CUSTODIANS' });
+    expect(h.log).toHaveLength(HISTORY_LIMIT + 21);
   });
 });

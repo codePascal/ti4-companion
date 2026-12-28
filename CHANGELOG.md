@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Game log**: a *Log* button in the header switches between the game and a list of every action with its date, time, round and phase, newest first. Undo and redo are logged too, and nothing is removed until a new game is started. The log is saved with the game and can be downloaded as a text file.
+
+### Changed
+
+- The save format is now version 3. Existing games still load; their log starts empty.
+
+### Fixed
+
+- Closing the *Change speaker* dialog without choosing a different speaker no longer adds an undo step.
+
 ## [0.1.0] - 2026-12-20
 
 First release.

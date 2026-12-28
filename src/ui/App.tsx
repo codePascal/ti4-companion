@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useReducer, useState } from 'preact/hooks';
-import { historyReducer } from '../game/history';
+import { type HistoryAction, historyReducer } from '../game/history';
 import { loadSession, saveSession } from '../game/storage';
 import { ActionPhase } from './ActionPhase';
 import { Checklist } from './Checklist';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { LogView } from './LogView';
 import { PlayerTable } from './PlayerTable';
 import { SetupScreen } from './SetupScreen';
 import { SpeakerDialog } from './SpeakerDialog';
@@ -20,8 +21,10 @@ function shortcut(e: KeyboardEvent): 'UNDO' | 'REDO' | null {
 }
 
 export function App() {
-  // Resume the game (and its undo history) saved in this browser, and save after every change.
-  const [history, dispatch] = useReducer(historyReducer, null, () => loadSession());
+  // Resume the game (with its undo history and log) saved in this browser, and save after every change.
+  const [history, send] = useReducer(historyReducer, null, () => loadSession());
+  const dispatch = (action: HistoryAction) => send({ ...action, at: Date.now() });
+  const [showLog, setShowLog] = useState(false);
   const [changingSpeaker, setChangingSpeaker] = useState(false);
   // Layout effect, not useEffect: it runs right after rendering, so a reload or a
   // closed tab straight after an action cannot outrun the save.
@@ -44,11 +47,13 @@ export function App() {
   if (!state) return <SetupScreen onStart={(payload) => dispatch({ type: 'START_GAME', payload })} />;
 
   const newGame = () => {
-    if (confirm('Abandon the current game and start a new one?')) dispatch({ type: 'NEW_GAME' });
+    if (!confirm('Abandon the current game and start a new one? The game log is deleted too.')) return;
+    setShowLog(false);
+    dispatch({ type: 'NEW_GAME' });
   };
 
   return (
-    <div class="app">
+    <div class={showLog ? 'app showing-log' : 'app'}>
       <Header
         state={state}
         dispatch={dispatch}
@@ -62,19 +67,27 @@ export function App() {
           setChangingSpeaker(false);
           dispatch({ type: 'REDO' });
         }}
+        showLog={showLog}
+        onToggleLog={() => setShowLog(!showLog)}
         onChangeSpeaker={() => setChangingSpeaker(true)}
         onNewGame={newGame}
       />
-      <main class="layout">
-        <section class="panel table-panel">
-          <PlayerTable state={state} dispatch={dispatch} />
-        </section>
-        <section class="panel phase-panel">
-          {state.phase === 'strategy' && <StrategyPhase state={state} dispatch={dispatch} />}
-          {state.phase === 'action' && <ActionPhase state={state} dispatch={dispatch} />}
-          {(state.phase === 'status' || state.phase === 'agenda') && <Checklist state={state} dispatch={dispatch} />}
-        </section>
-      </main>
+      {showLog ? (
+        <main class="log-layout">
+          <LogView log={history.log} onClose={() => setShowLog(false)} />
+        </main>
+      ) : (
+        <main class="layout">
+          <section class="panel table-panel">
+            <PlayerTable state={state} dispatch={dispatch} />
+          </section>
+          <section class="panel phase-panel">
+            {state.phase === 'strategy' && <StrategyPhase state={state} dispatch={dispatch} />}
+            {state.phase === 'action' && <ActionPhase state={state} dispatch={dispatch} />}
+            {(state.phase === 'status' || state.phase === 'agenda') && <Checklist state={state} dispatch={dispatch} />}
+          </section>
+        </main>
+      )}
       <Footer />
       {(state.speakerPrompt || changingSpeaker) && (
         <SpeakerDialog

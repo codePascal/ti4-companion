@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { emptyHistory, historyReducer, type History } from './history';
+import { emptyHistory, historyReducer, type History, type HistoryAction } from './history';
 import { createGame } from './reducer';
 import { loadSession, saveSession, STORAGE_KEY } from './storage';
-import type { Action } from './types';
 
 function memoryStore() {
   const data = new Map<string, string>();
@@ -23,17 +22,18 @@ const newGame = () =>
   });
 
 /** A game with two picks made and one of them undone: both past and future are non-empty. */
-const session = (): History =>
-  (
-    [{ type: 'PICK_CARD', cardId: 3 }, { type: 'PICK_CARD', cardId: 5 }, { type: 'UNDO' }] as (Action | { type: 'UNDO' })[]
-  ).reduce(historyReducer, emptyHistory(newGame()));
+const session = (): History => {
+  const actions: HistoryAction[] = [{ type: 'PICK_CARD', cardId: 3 }, { type: 'PICK_CARD', cardId: 5 }, { type: 'UNDO' }];
+  return actions.reduce<History>((h, action, i) => historyReducer(h, { ...action, at: 1000 * i }), emptyHistory(newGame()));
+};
 
 describe('storage', () => {
-  it('round-trips the game with its undo and redo history', () => {
+  it('round-trips the game with its undo and redo history and log', () => {
     const store = memoryStore();
     const h = session();
     expect(h.past).toHaveLength(1);
     expect(h.future).toHaveLength(1);
+    expect(h.log).toHaveLength(3);
     saveSession(h, store);
     expect(loadSession(store)).toEqual(h);
   });
@@ -53,11 +53,28 @@ describe('storage', () => {
     expect(loadSession(store)).toEqual(emptyHistory(state));
   });
 
-  it('keeps the game but drops a damaged history', () => {
+  it('loads version 2 saves (no log) with their history and an empty log', () => {
+    const store = memoryStore();
+    const { present, past, future } = session();
+    store.setItem(STORAGE_KEY, JSON.stringify({ version: 2, state: present, past, future }));
+    expect(loadSession(store)).toEqual({ present, past, future, log: [] });
+  });
+
+  it('keeps the game and its history but drops a damaged log', () => {
+    const h = session();
+    const [entry] = h.log;
+    for (const log of [undefined, 'x', [null], [{ ...entry, at: 1e300 }], [{ ...entry, phase: 'x' }], [{ ...entry, text: 1 }]]) {
+      const store = memoryStore();
+      store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: h.past, future: h.future, log }));
+      expect(loadSession(store)).toEqual({ ...h, log: [] });
+    }
+  });
+
+  it('keeps the game and its log but drops a damaged history', () => {
     const store = memoryStore();
     const h = session();
-    store.setItem(STORAGE_KEY, JSON.stringify({ version: 2, state: h.present, past: [{ label: 'x', state: { round: 1 } }], future: [] }));
-    expect(loadSession(store)).toEqual(emptyHistory(h.present));
+    store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: [{ label: 'x', state: { round: 1 } }], future: [], log: h.log }));
+    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log });
   });
 
   it('ignores corrupt, unknown-version or malformed saves', () => {
@@ -70,15 +87,23 @@ describe('storage', () => {
     expect(loadSession(store)).toEqual(emptyHistory());
   });
 
-  it('saves the game without history when the full save does not fit', () => {
+  it('gives up first the history, then the log, when the save does not fit', () => {
     const store = memoryStore();
     const setItem = store.setItem;
+    let quota = Infinity;
     store.setItem = (k, v) => {
-      // Simulated quota: only a save without history fits.
-      if (JSON.parse(v).past.length > 0) throw new Error('quota');
+      if (v.length > quota) throw new Error('quota');
       setItem(k, v);
     };
     const h = session();
+    const size = (part: Partial<History>) => {
+      const { present, past, future, log } = { ...h, ...part };
+      return JSON.stringify({ version: 3, state: present, past, future, log }).length;
+    };
+    quota = size({}) - 1;
+    saveSession(h, store);
+    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log });
+    quota = size({ past: [], future: [] }) - 1;
     saveSession(h, store);
     expect(loadSession(store)).toEqual(emptyHistory(h.present));
   });

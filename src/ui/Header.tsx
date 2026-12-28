@@ -15,11 +15,25 @@ interface Props extends PhaseProps {
   redoLabel?: string;
   onUndo: () => void;
   onRedo: () => void;
+  /** Whether the log is shown instead of the game. */
+  showLog: boolean;
+  onToggleLog: () => void;
   onChangeSpeaker: () => void;
   onNewGame: () => void;
 }
 
-export function Header({ state, dispatch, undoLabel, redoLabel, onUndo, onRedo, onChangeSpeaker, onNewGame }: Props) {
+export function Header({
+  state,
+  dispatch,
+  undoLabel,
+  redoLabel,
+  onUndo,
+  onRedo,
+  showLog,
+  onToggleLog,
+  onChangeSpeaker,
+  onNewGame,
+}: Props) {
   const speaker = playerById(state, state.speakerId);
   return (
     <header class="header">
@@ -56,6 +70,9 @@ export function Header({ state, dispatch, undoLabel, redoLabel, onUndo, onRedo, 
         </button>
       </div>
       <div class="header-tools">
+        <button class="log-button" aria-pressed={showLog} onClick={onToggleLog} title={showLog ? 'Back to the game' : 'Show all actions of this game'}>
+          Log
+        </button>
         <button class="chip-button" onClick={onChangeSpeaker} title="Change speaker">
           <span class="label">Speaker</span> {speaker?.name}
         </button>
