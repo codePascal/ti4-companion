@@ -42,7 +42,7 @@ export const FACTIONS: Faction[] = [
   f('crimson', 'The Crimson Rebellion', 'te'),
   f('deepwrought', 'The Deepwrought Scholarate', 'te'),
   f('firmament', 'The Firmament / The Obsidian', 'te'),
-  f('bastion', 'The Last Bastion', 'te'),
+  f('bastion', 'Last Bastion', 'te'),
   f('ralnel', 'The Ral Nel Consortium', 'te'),
 ];
 

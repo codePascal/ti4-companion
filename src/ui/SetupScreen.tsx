@@ -96,7 +96,6 @@ export function SetupScreen({ onStart }: Props) {
             {Array.from({ length: ed.maxPlayers - ed.minPlayers + 1 }, (_, i) => ed.minPlayers + i).map((n) => (
               <option key={n} value={n}>
                 {n}
-                {n <= 4 ? ' (2 strategy cards each)' : ''}
               </option>
             ))}
           </select>
