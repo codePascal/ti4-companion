@@ -9,10 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **Game log**: a *Log* button in the header switches between the game and a list of every action with its date, time, round and phase, newest first. Undo and redo are logged too, and nothing is removed until a new game is started. The log is saved with the game and can be downloaded as a text file.
+- **Faction search**: typing in the faction field during game setup narrows down the list. Capitals, punctuation and word order do not matter.
 
 ### Changed
 
 - The save format is now version 3. Existing games still load; their log starts empty.
+- The Naalu "0" token holder is only asked for when Naalu is in the game.
 
 ### Fixed
 

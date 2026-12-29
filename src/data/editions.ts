@@ -37,7 +37,7 @@ export interface Edition {
 export const EDITIONS: Record<EditionId, Edition> = {
   base: {
     id: 'base',
-    name: 'Vanilla (base game)',
+    name: 'Base Game',
     minPlayers: 3,
     maxPlayers: 6,
     colors: BASE_COLORS,
@@ -55,7 +55,7 @@ export const EDITIONS: Record<EditionId, Edition> = {
   },
   te: {
     id: 'te',
-    name: "Thunder's Edge (with PoK)",
+    name: "Thunder's Edge",
     minPlayers: 3,
     maxPlayers: 8,
     colors: [...BASE_COLORS, ...POK_COLORS],
