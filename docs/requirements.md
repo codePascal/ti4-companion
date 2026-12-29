@@ -36,7 +36,7 @@ The app runs on one shared device on the table. It is a guide and record of the 
 
 | Edition | Players | Colors | Factions |
 |---|---|---|---|
-| Vanilla (base game) | 3–6 | Red, Blue, Green, Yellow, Purple, Black | 17 base factions |
+| Base Game | 3–6 | Red, Blue, Green, Yellow, Purple, Black | 17 base factions |
 | Prophecy of Kings (PoK) | 3–8 | Base colors + Orange, Pink | Base + 7 PoK factions + Council Keleres |
 | Thunder's Edge (requires PoK) | 3–8 | As PoK | As PoK + 5 Thunder's Edge factions |
 
@@ -84,7 +84,7 @@ Steps, in order:
 
 **UC-1 Start a game.** The host chooses the edition and number of players, enters each player's name, faction and color in clockwise seating order, and marks the starting speaker. If the custodians token is already removed (for example when continuing a game started elsewhere), the host can say so. The game starts in round 1, strategy phase.
 
-**UC-2 Select strategy cards.** The app shows which player is *on the clock*. That player picks a card on the screen, and the next player in pick order is on the clock. After the last pick, the host confirms who holds the Naalu "0" token, and the action phase starts.
+**UC-2 Select strategy cards.** The app shows which player is *on the clock*. That player picks a card on the screen, and the next player in pick order is on the clock. After the last pick, the host confirms who holds the Naalu "0" token if Naalu is in the game, and the action phase starts.
 
 **UC-3 Play the action phase.** The app shows whose turn it is. At the end of a turn, the host marks whether the player used the strategic action of a strategy card, then either ends the turn or records that the player passed. When everyone has passed, the status phase begins.
 
@@ -108,12 +108,13 @@ Steps, in order:
 - **FR-S3** Choosing a color that another player already has swaps the two players' colors.
 - **FR-S4** One player is marked as the starting speaker; a random choice is available.
 - **FR-S5** It can be set whether the custodians token is already removed.
+- **FR-S6** The faction list can be searched by typing any part of a name; capitals, punctuation and word order do not matter. Factions another player already has are shown as taken and cannot be chosen.
 
 ### Strategy phase
 - **FR-ST1** The app shows the player on the clock and their position in the pick sequence, following the rules in section 4.3.
 - **FR-ST2** Tapping an available card assigns it to the player on the clock. Cards already picked show their owner and cannot be picked again.
 - **FR-ST3** Unpicked cards show the trade goods lying on them. Trade goods are added and taken as described in section 4.3.
-- **FR-ST4** After all picks, the 0 token holder is confirmed before the action phase starts. It defaults to the Naalu player, and can be changed to any player or to nobody.
+- **FR-ST4** If Naalu is in the game, the 0 token holder is confirmed after all picks, before the action phase starts. It defaults to the Naalu player, and can be changed to any player or to nobody.
 
 ### Action phase
 - **FR-A1** The app shows the current player with their faction and strategy cards.

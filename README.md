@@ -8,8 +8,8 @@ For the full description of goals, rules, use cases and requirements, see [docs/
 
 ## Features
 
-- **Setup:** edition, number of players, and each player's name, faction and color in clockwise seating order, plus the starting speaker.
-- **Strategy phase:** shows who is on the clock, starting with the speaker and going clockwise. With 3–4 players everyone picks two cards. Unpicked cards collect trade goods. The Naalu "0" token holder is confirmed before the action phase.
+- **Setup:** edition, number of players, and each player's name, faction and color in clockwise seating order, plus the starting speaker. Factions can be searched by name.
+- **Strategy phase:** shows who is on the clock, starting with the speaker and going clockwise. With 3–4 players everyone picks two cards. Unpicked cards collect trade goods. If Naalu is in the game, the "0" token holder is confirmed before the action phase.
 - **Action phase:** turn order by initiative (lowest card; the 0 token goes first). *End turn* moves to the next player who hasn't passed. Each strategy card can be marked as used, and *Pass* is only allowed once all of a player's cards are used. Using Politics asks for the new speaker.
 - **Status and agenda phases:** step-by-step checklists with scoring and voting order. The agenda phase runs only once the custodians token has been removed from Mecatol Rex (a toggle in the header).
 - **Always visible:** round, phase, speaker, and the player order with colors, factions, strategy cards and whether each card was used.
