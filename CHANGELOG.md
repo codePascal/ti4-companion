@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - **Game log**: a *Log* button in the header switches between the game and a list of every action with its date, time, round and phase, newest first. Undo and redo are logged too, and nothing is removed until a new game is started. The log is saved with the game and can be downloaded as a text file.
@@ -41,5 +43,6 @@ First release.
 
 - The Thunder's Edge faction names have not been checked against the official rulebook yet.
 
-[Unreleased]: https://github.com/codePascal/twilight-imperium-4-companion/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/codePascal/twilight-imperium-4-companion/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/codePascal/twilight-imperium-4-companion/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/codePascal/twilight-imperium-4-companion/releases/tag/v0.1.0
