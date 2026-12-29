@@ -30,9 +30,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Twilight Imperium 4 Companion',
+        name: 'TI4 Companion',
         short_name: 'TI4 Companion',
-        description: 'Round, speaker and strategy card tracker for Twilight Imperium 4',
+        description: 'Unofficial round, speaker and strategy card tracker for TI4',
         theme_color: '#0b1020',
         background_color: '#0b1020',
         display: 'standalone',

@@ -79,7 +79,7 @@ export function SetupScreen({ onStart }: Props) {
 
   return (
     <div class="setup">
-      <h1>Twilight Imperium 4 Companion</h1>
+      <h1>TI4 Companion</h1>
       <div class="setup-grid">
         <label class="field">
           <span>Edition</span>

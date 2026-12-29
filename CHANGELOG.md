@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- A note at the bottom of the screen and in the README that this is an unofficial fan project, not affiliated with the publisher of the game.
+
+### Changed
+
+- **New name**: the app is now called *TI4 Companion* everywhere, and the repository is now `ti4-companion`. This also changes the app's web address: installed copies from the old address no longer update and need to be installed again from the new one.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -43,6 +53,7 @@ First release.
 
 - The Thunder's Edge faction names have not been checked against the official rulebook yet.
 
-[Unreleased]: https://github.com/codePascal/twilight-imperium-4-companion/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/codePascal/twilight-imperium-4-companion/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/codePascal/twilight-imperium-4-companion/releases/tag/v0.1.0
+[Unreleased]: https://github.com/codePascal/ti4-companion/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/codePascal/ti4-companion/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/codePascal/ti4-companion/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/codePascal/ti4-companion/releases/tag/v0.1.0

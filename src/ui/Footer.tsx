@@ -1,4 +1,4 @@
-const CHANGELOG_URL = 'https://github.com/codePascal/twilight-imperium-4-companion/blob/main/CHANGELOG.md';
+const CHANGELOG_URL = 'https://github.com/codePascal/ti4-companion/blob/main/CHANGELOG.md';
 
 /** Version line, so you can tell which build an installed copy of the app is running. */
 export function Footer() {
@@ -9,6 +9,7 @@ export function Footer() {
         v{__APP_VERSION__}
       </a>{' '}
       · {__BUILD_COMMIT__}
+      <div>Unofficial fan-made companion for Twilight Imperium 4th Edition. Not affiliated with or endorsed by Fantasy Flight Games or Asmodee.</div>
     </footer>
   );
 }

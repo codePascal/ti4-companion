@@ -54,7 +54,7 @@ export function logSections(log: LogEntry[]): LogSection[] {
 /** The complete log as plain text, oldest entry first. */
 export function logToText(log: LogEntry[]): string {
   const lines = log.map((e) => `${formatDate(e.at)} ${formatTime(e.at)}  ${formatPhase(e)}  ${e.text}`);
-  return ['Twilight Imperium 4 Companion: game log', '', ...lines, ''].join('\n');
+  return ['TI4 Companion: game log', '', ...lines, ''].join('\n');
 }
 
 /** File name for the downloaded log, dated by its first entry. */

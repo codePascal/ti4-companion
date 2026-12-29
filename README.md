@@ -1,6 +1,6 @@
-# Twilight Imperium 4 Companion
+# TI4 Companion
 
-A lightweight web app for one shared tablet or laptop at the table during a Twilight Imperium 4th Edition game. It keeps track of the round, the speaker, strategy card picks, the action-phase turn order and the steps at the end of each round, so the players don't have to.
+An unofficial, lightweight web app for one shared tablet or laptop at the table during a Twilight Imperium 4th Edition game. It keeps track of the round, the speaker, strategy card picks, the action-phase turn order and the steps at the end of each round, so the players don't have to.
 
 Supports the base game, Prophecy of Kings and Thunder's Edge, for 3–8 players.
 
@@ -72,7 +72,7 @@ One-time setup in the repository settings:
 1. Under **Pages → Build and deployment**, set **Source** to **GitHub Actions**.
 2. Under **Environments → github-pages → Deployment branches and tags**, add a rule of type **Tag** with the pattern `v*`. Without it, GitHub refuses to publish a release. Then remove the rule for `main`, so that nothing can be published from there.
 
-The app is then available at `https://<owner>.github.io/twilight-imperium-4-companion/`.
+The app is then available at `https://<owner>.github.io/ti4-companion/`.
 
 The build uses relative paths, so `dist/` can also be served from any other static host.
 
@@ -97,3 +97,7 @@ If the tag does not match the version in `package.json`, or the tests fail, noth
 
 - The Thunder's Edge faction names have not yet been checked against the official rulebook.
 - Victory points, objectives and timers are not tracked.
+
+## Disclaimer
+
+This is an unofficial, fan-made project. It is not affiliated with, sponsored by or endorsed by Fantasy Flight Games or Asmodee. *Twilight Imperium* and the names of its expansions, factions and cards belong to their respective owners and are used only to describe what the app works with. The app contains no official artwork, logos or card texts.
