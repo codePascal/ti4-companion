@@ -1,5 +1,6 @@
 import { AGENDA_STEPS, STATUS_STEPS } from '../data/phaseSteps';
 import { cardById } from '../data/strategyCards';
+import type { LogEntry } from './log';
 import { createGame, reducer } from './reducer';
 import { currentPicker } from './selectors';
 import type { Action, GameState } from './types';
@@ -21,16 +22,24 @@ export interface History {
   past: HistoryEntry[];
   present: GameState | null;
   future: HistoryEntry[];
+  /** Every action of this game, oldest first. Only ever added to, also by undo and redo. */
+  log: LogEntry[];
 }
 
 export type HistoryAction = Action | { type: 'NEW_GAME' } | { type: 'UNDO' } | { type: 'REDO' };
 
-export const emptyHistory = (present: GameState | null = null): History => ({ past: [], present, future: [] });
+/** An action with the time it was made (milliseconds since the epoch), so the reducer never reads the clock. */
+export type TimedAction = HistoryAction & { at: number };
+
+export const emptyHistory = (present: GameState | null = null): History => ({ past: [], present, future: [], log: [] });
+
+/** Log entry for something done while the game was in `state`. */
+const logEntry = ({ round, phase }: GameState, at: number, text: string): LogEntry => ({ at, round, phase, text });
 
 const nameOf = (state: GameState, id: string | null | undefined) =>
   state.players.find((p) => p.id === id)?.name ?? 'nobody';
 
-/** Short description of what `action` does to `state`, shown on the undo/redo buttons. */
+/** Short description of what `action` does to `state`, shown on the undo/redo buttons and in the log. */
 export function describeAction(state: GameState, action: Action): string {
   switch (action.type) {
     case 'START_GAME':
@@ -64,14 +73,16 @@ export function describeAction(state: GameState, action: Action): string {
   }
 }
 
-export function historyReducer(history: History, action: HistoryAction): History {
+export function historyReducer(history: History, action: TimedAction): History {
   switch (action.type) {
     case 'NEW_GAME':
       return emptyHistory();
 
     // A new game starts with a clean history: there is no undo back into setup.
-    case 'START_GAME':
-      return emptyHistory(createGame(action.payload));
+    case 'START_GAME': {
+      const game = createGame(action.payload);
+      return { ...emptyHistory(game), log: [logEntry(game, action.at, describeAction(game, action))] };
+    }
 
     case 'UNDO': {
       const prev = history.past.at(-1);
@@ -80,6 +91,7 @@ export function historyReducer(history: History, action: HistoryAction): History
         past: history.past.slice(0, -1),
         present: prev.state,
         future: [{ state: history.present, label: prev.label }, ...history.future],
+        log: [...history.log, logEntry(history.present, action.at, `Undo: ${prev.label}`)],
       };
     }
 
@@ -90,6 +102,7 @@ export function historyReducer(history: History, action: HistoryAction): History
         past: [...history.past, { state: history.present, label: next.label }].slice(-HISTORY_LIMIT),
         present: next.state,
         future: rest,
+        log: [...history.log, logEntry(history.present, action.at, `Redo: ${next.label}`)],
       };
     }
 
@@ -97,12 +110,14 @@ export function historyReducer(history: History, action: HistoryAction): History
       const present = history.present;
       if (!present) return history;
       const next = reducer(present, action);
-      // Actions the reducer ignored leave no undo step and keep the redo steps.
+      // Actions the reducer ignored leave no undo step or log entry, and keep the redo steps.
       if (next === present) return history;
+      const label = describeAction(present, action);
       return {
-        past: [...history.past, { state: present, label: describeAction(present, action) }].slice(-HISTORY_LIMIT),
+        past: [...history.past, { state: present, label }].slice(-HISTORY_LIMIT),
         present: next,
         future: [],
+        log: [...history.log, logEntry(present, action.at, label)],
       };
     }
   }

@@ -110,10 +110,11 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'SET_SPEAKER':
       if (!state.players.some((p) => p.id === action.playerId)) return state;
+      if (action.playerId === state.speakerId && !state.speakerPrompt) return state;
       return { ...state, speakerId: action.playerId, speakerPrompt: false };
 
     case 'DISMISS_SPEAKER_PROMPT':
-      return { ...state, speakerPrompt: false };
+      return state.speakerPrompt ? { ...state, speakerPrompt: false } : state;
 
     case 'TOGGLE_CUSTODIANS':
       return { ...state, custodiansRemoved: !state.custodiansRemoved };

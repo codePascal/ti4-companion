@@ -14,7 +14,8 @@ For the full description of goals, rules, use cases and requirements, see [docs/
 - **Status and agenda phases:** step-by-step checklists with scoring and voting order. The agenda phase runs only once the custodians token has been removed from Mecatol Rex (a toggle in the header).
 - **Always visible:** round, phase, speaker, and the player order with colors, factions, strategy cards and whether each card was used.
 - **Undo and redo:** the header buttons name the step they revert or re-apply ("Undo: Cara picked Politics"). Keyboard: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y to redo.
-- **Autosave:** the game and its undo history are saved on the device after every change. Reloading or closing the app resumes where you left off. *New game* discards the save.
+- **Log:** the *Log* button in the header switches between the game and a list of every action with its date and time, including undo and redo. *Download* saves it as a text file.
+- **Autosave:** the game, its undo history and its log are saved on the device after every change. Reloading or closing the app resumes where you left off. *New game* discards the save.
 - **Offline:** can be installed to the home screen and works without internet.
 
 ## Using it on a tablet
@@ -58,7 +59,7 @@ npx vite preview --host
 ### Project layout
 
 - `src/data/`: game data: editions, factions, colors, strategy cards, checklist steps.
-- `src/game/`: game logic (reducer, selectors, undo/redo history, storage), with unit tests.
+- `src/game/`: game logic (reducer, selectors, undo/redo history, log, storage), with unit tests.
 - `src/ui/`: Preact components.
 - `docs/requirements.md`: goals, rules, use cases and requirements.
 
