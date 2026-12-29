@@ -1,6 +1,6 @@
 import { EDITIONS } from '../data/editions';
 import { STRATEGY_CARDS } from '../data/strategyCards';
-import { currentPicker, ownerOf, pickOrder, picksComplete } from '../game/selectors';
+import { currentPicker, defaultZeroTokenHolder, ownerOf, pickOrder, picksComplete } from '../game/selectors';
 import { colorVars, type PhaseProps, playerById } from './util';
 
 export function StrategyPhase({ state, dispatch }: PhaseProps) {
@@ -8,6 +8,8 @@ export function StrategyPhase({ state, dispatch }: PhaseProps) {
   const total = pickOrder(state).length;
   const complete = picksComplete(state);
   const revised = EDITIONS[state.edition].revisedStrategyCards;
+  // The 0 token is only in games with Naalu. A holder set in an older saved game can still be changed.
+  const hasZeroToken = defaultZeroTokenHolder(state.players) !== null || state.zeroTokenHolderId !== null;
 
   return (
     <div class="strategy">
@@ -50,20 +52,22 @@ export function StrategyPhase({ state, dispatch }: PhaseProps) {
 
       {complete && (
         <div class="finish">
-          <label class="field">
-            <span>Naalu "0" token holder (goes first)</span>
-            <select
-              value={state.zeroTokenHolderId ?? ''}
-              onChange={(e) => dispatch({ type: 'SET_ZERO_TOKEN', playerId: e.currentTarget.value || null })}
-            >
-              <option value="">Nobody</option>
-              {state.players.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {hasZeroToken && (
+            <label class="field">
+              <span>Naalu "0" token holder (goes first)</span>
+              <select
+                value={state.zeroTokenHolderId ?? ''}
+                onChange={(e) => dispatch({ type: 'SET_ZERO_TOKEN', playerId: e.currentTarget.value || null })}
+              >
+                <option value="">Nobody</option>
+                {state.players.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <p class="muted">Each unpicked card gets 1 trade good when the action phase starts.</p>
           <button class="primary big" onClick={() => dispatch({ type: 'START_ACTION_PHASE' })}>
             Start action phase
