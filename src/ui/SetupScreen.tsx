@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { EDITION_LIST, EDITIONS, type EditionId } from '../data/editions';
 import { factionsForSets } from '../data/factions';
 import type { StartGamePayload } from '../game/types';
+import { FactionPicker } from './FactionPicker';
 import { Footer } from './Footer';
 
 interface Row {
@@ -132,14 +133,14 @@ export function SetupScreen({ onStart }: Props) {
                   />
                 </td>
                 <td>
-                  <select aria-label={`Player ${i + 1} faction`} value={r.factionId} onChange={(e) => update(i, { factionId: e.currentTarget.value })}>
-                    <option value="">Choose faction…</option>
-                    {factions.map((f) => (
-                      <option key={f.id} value={f.id} disabled={factionTaken(f.id, i)}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
+                  <FactionPicker
+                    id={`faction-${i + 1}`}
+                    label={`Player ${i + 1} faction`}
+                    factions={factions}
+                    value={r.factionId}
+                    isTaken={(factionId) => factionTaken(factionId, i)}
+                    onChange={(factionId) => update(i, { factionId })}
+                  />
                 </td>
                 <td>
                   <div class="color-cell">

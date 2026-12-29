@@ -55,3 +55,14 @@ export function factionsForSets(sets: EditionId[]): Faction[] {
 export function factionById(id: string): Faction | undefined {
   return FACTIONS.find((x) => x.id === id);
 }
+
+const searchText = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Factions whose name contains every word of the query. Case and punctuation do not matter. */
+export function searchFactions(factions: Faction[], query: string): Faction[] {
+  const words = query.split(/\s+/).map(searchText).filter(Boolean);
+  return factions.filter((x) => {
+    const name = searchText(x.name);
+    return words.every((w) => name.includes(w));
+  });
+}
