@@ -64,9 +64,14 @@ npx vite preview --host
 
 ## Hosting on GitHub Pages
 
-`.github/workflows/deploy.yml` runs the tests and the build on every pull request and every push to `main`. Pushes to `main` are then published to GitHub Pages.
+`.github/workflows/deploy.yml` runs the tests and the build on every pull request, every push to `main` and every release. Only a release is published to GitHub Pages; merging to `main` does not change the live app.
 
-One-time setup: in the repository, go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. The app is then available at `https://<owner>.github.io/twilight-imperium-4-companion/`.
+One-time setup in the repository settings:
+
+1. Under **Pages → Build and deployment**, set **Source** to **GitHub Actions**.
+2. Under **Environments → github-pages → Deployment branches and tags**, add a rule of type **Tag** with the pattern `v*`. Without it, GitHub refuses to publish a release. Then remove the rule for `main`, so that nothing can be published from there.
+
+The app is then available at `https://<owner>.github.io/twilight-imperium-4-companion/`.
 
 The build uses relative paths, so `dist/` can also be served from any other static host.
 
@@ -82,12 +87,10 @@ The version is set in `package.json` and follows Semantic Versioning: before 1.0
    ```
 
    Then rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it, and update the links at the bottom of the changelog.
-3. Merge to `main`. GitHub Pages publishes the new version.
-4. Tag the release by creating a GitHub Release in the web UI, or from the command line:
+3. Merge to `main`. The live app does not change yet.
+4. On GitHub, create a release from `main` with the new tag `vx.y.z` and publish it. This publishes the app to GitHub Pages. Pushing only a tag, or publishing a pre-release, does not.
 
-   ```bash
-   git tag vx.y.z && git push origin vx.y.z
-   ```
+If the tag does not match the version in `package.json`, or the tests fail, nothing is published and the live app stays as it was.
 
 ## Known limitations
 
