@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-Twilight Imperium 4th Edition is a long game with a lot of bookkeeping between player turns: who is speaker, who picks the next strategy card, who acts next, which strategy cards have been used, who has passed, and which steps come at the end of a round. The TI4 Companion takes over this bookkeeping so the players can concentrate on the game.
+Twilight Imperium 4th Edition is a long game with a lot of bookkeeping between player turns: who is speaker, who picks the next strategy card, who acts next, which strategy cards have been used, who has passed, and which steps come at the end of a round. The TI4 Companion, an unofficial fan-made app, takes over this bookkeeping so the players can concentrate on the game.
 
 The app runs on one shared device on the table. It is a guide and record of the round flow, not a rules engine. The board state (units, planets, objectives, cards in hand) stays on the physical table.
 
@@ -152,6 +152,7 @@ Steps, in order:
 
 ### Version
 - **FR-V1** The app shows its version and the build it was made from, with a link to the changelog.
+- **FR-V2** The app states that it is unofficial and not affiliated with the publisher of the game.
 
 ## 7. Non-functional requirements
 

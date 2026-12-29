@@ -23,7 +23,7 @@ describe('log', () => {
 
   it('exports every entry, oldest first, with date, time, round and phase', () => {
     expect(logToText(log).split('\n')).toEqual([
-      'Twilight Imperium 4 Companion: game log',
+      'TI4 Companion: game log',
       '',
       '2026-12-05 09:04:02  Round 1 · Strategy  Start game',
       '2026-12-05 23:59:59  Round 1 · Strategy  Ann picked Politics',
