@@ -9,10 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **Twilight's Fall**: the game mode from Thunder's Edge can be chosen as an edition, with its eight factions in their fixed colors and its own strategy cards. Using Tyrannus asks for the new speaker and then the new tyrant. The benediction phase replaces the agenda phase and is skipped while there is no tyrant. The "0" token can go to any player, who keeps it in the following rounds.
+- **Times**: the app measures in the background how long each player is on the clock in the strategy and action phases. The *Log* view has a new *Times* tab with the times per player, the agenda (or benediction), status and other time, and the total. The downloaded log ends with the same times.
+- **Pause**: a button in the header stops the timing and covers the game until it is resumed. If the app was closed or the device asleep for more than 10 minutes without a pause, the app asks whether that time counts.
 
 ### Changed
 
-- The save format is now version 4. Existing games still load.
+- The save format is now version 4. Existing games still load; their times start at zero.
+- The custodians checkbox in the header now reads *Custodians gone*, to make room for the pause button.
 
 ## [0.3.0] - 2026-12-29
 

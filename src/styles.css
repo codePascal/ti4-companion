@@ -112,7 +112,8 @@ select { cursor: pointer; }
 .header-tools .toggle { font-size: 0.9rem; }
 .header-tools button { padding: 0 12px; }
 .chip-button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.1; }
-.log-button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111; font-weight: 700; }
+.pause-button { display: grid; place-items: center; min-width: 44px; }
+.log-button[aria-pressed='true'], .tabs button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #111; font-weight: 700; }
 .history { display: flex; gap: 8px; }
 .history-button {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
@@ -124,7 +125,7 @@ select { cursor: pointer; }
   .header { gap: 10px; }
   .header-tools { gap: 8px; }
   .phase { padding: 7px 8px; }
-  .history-button { width: 120px; }
+  .history-button { width: 105px; }
 }
 
 .layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; padding: 16px; }
@@ -217,6 +218,18 @@ select { cursor: pointer; }
 .log-entries { list-style: none; margin: 0 0 20px; padding: 0; }
 .log-entries li { display: flex; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .log-entries time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tabs button { min-width: 96px; }
+
+/* Times */
+.times { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.times th, .times td { padding: 10px 12px; text-align: right; border-top: 1px solid var(--line); }
+.times th:first-child { text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.times thead th { border-top: none; color: var(--muted); font-size: 0.85rem; }
+.times .times-player { border-left: 8px solid var(--pc); font-weight: 700; }
+.times tbody + tbody tr:first-child > *, .times tfoot tr > * { border-top: 2px solid var(--muted); }
+.times tfoot tr > * { font-weight: 700; color: var(--gold); }
 
 /* Dialog */
 .overlay { position: fixed; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 20px; }

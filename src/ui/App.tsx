@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useReducer, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { cardById, SPEAKER_CARD } from '../data/strategyCards';
-import { type HistoryAction, historyReducer } from '../game/history';
-import { loadSession, saveSession } from '../game/storage';
+import { breakSince } from '../game/clock';
+import { type HistoryAction, historyReducer, isPaused } from '../game/history';
+import { loadLastActive, loadSession, saveLastActive, saveSession } from '../game/storage';
 import { ActionPhase } from './ActionPhase';
 import { Checklist } from './Checklist';
+import { BreakQuestion, PausedScreen } from './ClockDialogs';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { LogView } from './LogView';
@@ -11,6 +13,9 @@ import { PlayerDialog } from './PlayerDialog';
 import { PlayerTable } from './PlayerTable';
 import { SetupScreen } from './SetupScreen';
 import { StrategyPhase } from './StrategyPhase';
+
+/** How often the app notes that it is active, to notice when it was closed or the device asleep. */
+const ACTIVE_INTERVAL = 30_000;
 
 /** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
 function shortcut(e: KeyboardEvent): 'UNDO' | 'REDO' | null {
@@ -24,7 +29,61 @@ function shortcut(e: KeyboardEvent): 'UNDO' | 'REDO' | null {
 export function App() {
   // Resume the game (with its undo history and log) saved in this browser, and save after every change.
   const [history, send] = useReducer(historyReducer, null, () => loadSession());
-  const dispatch = (action: HistoryAction) => send({ ...action, at: Date.now() });
+  // Refs, since timers and event listeners outlive the render they were created in.
+  const latest = useRef(history);
+  latest.current = history;
+  const lastActive = useRef<number | null>(null);
+  /** Break the players must decide on: when it began, and when it was noticed. */
+  const openBreak = useRef<{ from: number; to: number } | null>(null);
+  const [question, setQuestion] = useState(openBreak.current);
+
+  /**
+   * Notes that the app is active, or asks about the time since it last was, if that is long ago.
+   * While the question is open nothing is noted, so that a reload asks again.
+   */
+  const touch = () => {
+    if (openBreak.current || !latest.current.present) return;
+    const now = Date.now();
+    const from = breakSince(latest.current.clock, lastActive.current ?? loadLastActive(), now);
+    if (from !== null) {
+      openBreak.current = { from, to: now };
+      setQuestion(openBreak.current);
+      return;
+    }
+    lastActive.current = now;
+    saveLastActive(now);
+  };
+
+  const dispatch = (action: HistoryAction) => {
+    // A tap can come before the app noticed that the device was asleep: ask about the break first.
+    touch();
+    if (!openBreak.current) send({ ...action, at: Date.now() });
+  };
+
+  const answerBreak = (count: boolean) => {
+    if (!openBreak.current) return;
+    const { from } = openBreak.current;
+    openBreak.current = null;
+    setQuestion(null);
+    lastActive.current = Date.now();
+    saveLastActive(lastActive.current);
+    // Time that counts needs no action: the clock is still running.
+    if (!count) send({ type: 'LEAVE_OUT_BREAK', from, at: lastActive.current });
+  };
+
+  // Layout effect, so that a break before a reload is noticed before anything can be tapped.
+  useLayoutEffect(() => {
+    touch();
+    const timer = setInterval(touch, ACTIVE_INTERVAL);
+    document.addEventListener('visibilitychange', touch);
+    window.addEventListener('pagehide', touch);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', touch);
+      window.removeEventListener('pagehide', touch);
+    };
+  }, []);
+
   const [showLog, setShowLog] = useState(false);
   /** Role being changed by hand, from the header. */
   const [changing, setChanging] = useState<'speaker' | 'tyrant' | null>(null);
@@ -75,13 +134,14 @@ export function App() {
         }}
         showLog={showLog}
         onToggleLog={() => setShowLog(!showLog)}
+        onPause={() => dispatch({ type: 'PAUSE' })}
         onChangeSpeaker={() => setChanging('speaker')}
         onChangeTyrant={() => setChanging('tyrant')}
         onNewGame={newGame}
       />
       {showLog ? (
         <main class="log-layout">
-          <LogView log={history.log} onClose={() => setShowLog(false)} />
+          <LogView log={history.log} clock={history.clock} state={state} onClose={() => setShowLog(false)} />
         </main>
       ) : (
         <main class="layout">
@@ -131,6 +191,8 @@ export function App() {
           }}
         />
       )}
+      {isPaused(history) && <PausedScreen onResume={() => dispatch({ type: 'RESUME' })} />}
+      {question && <BreakQuestion length={question.to - question.from} onAnswer={answerBreak} />}
     </div>
   );
 }

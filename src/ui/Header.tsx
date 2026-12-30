@@ -13,6 +13,7 @@ interface Props extends PhaseProps {
   /** Whether the log is shown instead of the game. */
   showLog: boolean;
   onToggleLog: () => void;
+  onPause: () => void;
   onChangeSpeaker: () => void;
   onChangeTyrant: () => void;
   onNewGame: () => void;
@@ -27,6 +28,7 @@ export function Header({
   onRedo,
   showLog,
   onToggleLog,
+  onPause,
   onChangeSpeaker,
   onChangeTyrant,
   onNewGame,
@@ -72,7 +74,12 @@ export function Header({
         </button>
       </div>
       <div class="header-tools">
-        <button class="log-button" aria-pressed={showLog} onClick={onToggleLog} title={showLog ? 'Back to the game' : 'Show all actions of this game'}>
+        <button class="pause-button" onClick={onPause} aria-label="Pause" title="Pause the game">
+          <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <path d="M4 3h4v14H4zM12 3h4v14h-4z" />
+          </svg>
+        </button>
+        <button class="log-button" aria-pressed={showLog} onClick={onToggleLog} title={showLog ? 'Back to the game' : 'Show all actions and times of this game'}>
           Log
         </button>
         <button class="chip-button" onClick={onChangeSpeaker} title="Change speaker">
@@ -85,7 +92,7 @@ export function Header({
         ) : (
           <label class="toggle" title="Once the custodians token is removed from Mecatol Rex, every round has an agenda phase">
             <input type="checkbox" checked={state.custodiansRemoved} onChange={() => dispatch({ type: 'TOGGLE_CUSTODIANS' })} />
-            Custodians removed
+            Custodians gone
           </label>
         )}
         <button class="ghost" onClick={onNewGame}>

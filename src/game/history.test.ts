@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyHistory, HISTORY_LIMIT, historyReducer, type History, type HistoryAction } from './history';
+import { emptyHistory, HISTORY_LIMIT, historyReducer, isPaused, type History, type HistoryAction, type TimedAction } from './history';
 import { createGame } from './reducer';
 import { currentPicker } from './selectors';
 import type { StartGamePayload } from './types';
@@ -139,5 +139,70 @@ describe('log', () => {
     let h = started();
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) h = run(h, { type: 'TOGGLE_CUSTODIANS' });
     expect(h.log).toHaveLength(HISTORY_LIMIT + 21);
+  });
+});
+
+describe('clock', () => {
+  /** Runs actions at the given seconds, starting the game at 0. */
+  const at = (...actions: [number, HistoryAction][]) =>
+    actions.reduce<History>(
+      (h, [s, action]) => historyReducer(h, { ...action, at: s * 1000 } as TimedAction),
+      historyReducer(emptyHistory(), { type: 'START_GAME', payload, at: 0 }),
+    );
+  /** Strategy phase seconds by player. */
+  const strategy = (h: History) =>
+    Object.fromEntries(Object.entries(h.clock.times.players).map(([id, t]) => [id, t.strategy / 1000]));
+  const pick = (cardId: number): HistoryAction => ({ type: 'PICK_CARD', cardId });
+
+  it('starts with the game and switches with the player on the clock', () => {
+    expect(at().clock.since).toBe(0);
+    expect(strategy(at([10, pick(3)], [25, pick(4)]))).toEqual({ p1: 10, p2: 15 });
+  });
+
+  it('undo and redo keep the time already counted', () => {
+    // p2 is shown on the clock for 3 s after a wrong tap, then again after the redo.
+    const h = at([10, pick(3)], [13, { type: 'UNDO' }], [20, { type: 'REDO' }], [24, pick(4)]);
+    expect(strategy(h)).toEqual({ p1: 17, p2: 7 });
+  });
+
+  it('ignored actions change nothing', () => {
+    const h = at([10, pick(3)]);
+    expect(historyReducer(h, { type: 'PASS', at: 99_000 })).toBe(h);
+  });
+
+  it('does not count a pause, logs it, and leaves undo and redo alone', () => {
+    const before = at([10, pick(3)], [12, pick(4)], [14, { type: 'UNDO' }]);
+    const paused = historyReducer(before, { type: 'PAUSE', at: 20_000 });
+    expect(isPaused(paused)).toBe(true);
+    const h = historyReducer(paused, { type: 'RESUME', at: 5_000_000 });
+    expect(isPaused(h)).toBe(false);
+    expect([h.past, h.future, h.present]).toEqual([before.past, before.future, before.present]);
+    expect(h.log.slice(-2)).toEqual([
+      { at: 20_000, round: 1, phase: 'strategy', text: 'Paused' },
+      { at: 5_000_000, round: 1, phase: 'strategy', text: 'Resumed' },
+    ]);
+    expect(strategy(historyReducer(h, { ...pick(5), at: 5_001_000 } as TimedAction))).toEqual({ p1: 10, p2: 9, p3: 2 });
+  });
+
+  it('ignores everything but resuming and a new game while paused', () => {
+    const h = at([10, pick(3)], [12, pick(4)], [14, { type: 'UNDO' }], [20, { type: 'PAUSE' }]);
+    const ignored: HistoryAction[] = [pick(5), { type: 'UNDO' }, { type: 'REDO' }, { type: 'PAUSE' }, { type: 'LEAVE_OUT_BREAK', from: 0 }];
+    for (const action of ignored) expect(historyReducer(h, { ...action, at: 30_000 })).toBe(h);
+    expect(historyReducer(h, { type: 'NEW_GAME', at: 30_000 })).toEqual(emptyHistory());
+  });
+
+  it('resuming a running game and pausing without a game do nothing', () => {
+    const h = at();
+    expect(historyReducer(h, { type: 'RESUME', at: 1000 })).toBe(h);
+    const none = emptyHistory();
+    expect(isPaused(none)).toBe(false);
+    expect(historyReducer(none, { type: 'PAUSE', at: 1000 })).toBe(none);
+  });
+
+  it('leaves out a break, or counts it when nothing is done about it', () => {
+    expect(strategy(at([4000, pick(3)]))).toEqual({ p1: 4000 });
+    const h = at([3900, { type: 'LEAVE_OUT_BREAK', from: 30_000 }], [4000, pick(3)]);
+    expect(strategy(h)).toEqual({ p1: 130 });
+    expect(h.log).toHaveLength(2);
   });
 });
