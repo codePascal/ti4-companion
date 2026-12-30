@@ -13,6 +13,7 @@ The app runs on one shared device on the table. It is a guide and record of the 
 - Strategy phase: pick order and strategy card selection.
 - Action phase: turn order, strategy card usage, passing.
 - Status and agenda phases: checklists of the steps to carry out.
+- The *Twilight's Fall* game mode from Thunder's Edge: its factions, strategy cards, tyrant and benediction phase.
 - Always-visible overview of round, phase, speaker and players.
 - Correcting mistakes, and resuming an interrupted game.
 - A timestamped log of all actions of the current game.
@@ -21,7 +22,7 @@ The app runs on one shared device on the table. It is a guide and record of the 
 - Victory point and objective tracking.
 - Turn timers.
 - Tracking units, planets, technologies, trade goods held by players, or action cards.
-- The *Twilight's Fall* game mode from Thunder's Edge.
+- Twilight's Fall: tracking spliced cards, paradigms and the edicts resolved.
 - Several saved games at once, logs of earlier games, or syncing a game between devices.
 
 ## 3. Context of use
@@ -39,8 +40,9 @@ The app runs on one shared device on the table. It is a guide and record of the 
 | Base Game | 3–6 | Red, Blue, Green, Yellow, Purple, Black | 17 base factions |
 | Prophecy of Kings (PoK) | 3–8 | Base colors + Orange, Pink | Base + 7 PoK factions + Council Keleres |
 | Thunder's Edge (requires PoK) | 3–8 | As PoK | As PoK + 5 Thunder's Edge factions |
+| Twilight's Fall (game mode in Thunder's Edge) | 3–8 | As PoK, fixed by the faction | 8 Mahact Kings |
 
-Thunder's Edge uses revised versions of the Construction (4) and Warfare (6) strategy cards. Their numbers and names are unchanged.
+Thunder's Edge uses revised versions of the Construction (4) and Warfare (6) strategy cards. Their numbers and names are unchanged. Twilight's Fall follows the rules below with the differences in section 4.7.
 
 ### 4.2 Round structure
 
@@ -80,6 +82,14 @@ Steps, in order:
 2. Second agenda: the same again.
 3. Ready planets.
 
+### 4.7 Twilight's Fall
+
+- **Factions:** the eight Mahact Kings, each with its own color: The Ruby Monarch (red), Radiant Aur (orange), Avarice Rex (yellow), Il Sai Lakoe, Herald of Thorns (green), The Saint of Swords (blue), Il Na Viroset (purple), El Nen Janovet (pink), A Sickening Lurch (black).
+- **Strategy cards** 1–8: Lux, Noctis, Tyrannus, Civitas, Amicus, Calamitas, Magus, Aeterna.
+- **Speaker and tyrant:** performing the strategic action of **Tyrannus** (3) means choosing a new speaker, other than the current one, and then a new **tyrant**, other than the speaker and the current tyrant. There is no tyrant at the start of the game.
+- **Benediction phase:** replaces the agenda phase. It does not depend on the custodians token, but is skipped if there is no tyrant. The tyrant draws 3 edict cards and chooses 1 to resolve; all 3 are then shuffled back into the edict deck, unless the edict says otherwise.
+- **0 token:** any player can gain the ability that gives the 0 token.
+
 ## 5. Use cases
 
 **UC-1 Start a game.** The host chooses the edition and number of players, enters each player's name, faction and color in clockwise seating order, and marks the starting speaker. If the custodians token is already removed (for example when continuing a game started elsewhere), the host can say so. The game starts in round 1, strategy phase.
@@ -88,9 +98,9 @@ Steps, in order:
 
 **UC-3 Play the action phase.** The app shows whose turn it is. At the end of a turn, the host marks whether the player used the strategic action of a strategy card, then either ends the turn or records that the player passed. When everyone has passed, the status phase begins.
 
-**UC-4 Change the speaker.** After the Politics card is used, the app asks for the new speaker. The speaker can also be changed manually at any time, for example because of an agenda or action card.
+**UC-4 Change the speaker.** After the Politics card is used, the app asks for the new speaker. The speaker can also be changed manually at any time, for example because of an agenda or action card. In Twilight's Fall, Tyrannus takes the place of Politics and also asks for the new tyrant, who can be changed manually too.
 
-**UC-5 Finish the round.** The app lists the status-phase steps, and then the agenda-phase steps if the agenda phase is active. The table works through them and ticks them off, then starts the next round.
+**UC-5 Finish the round.** The app lists the status-phase steps, and then the agenda-phase steps if the agenda phase is active (in Twilight's Fall, the benediction-phase steps if there is a tyrant). The table works through them and ticks them off, then starts the next round.
 
 **UC-6 Correct a mistake.** A wrong tap (wrong card picked, turn ended too early, wrong player passed) is reverted with undo; an undo can itself be reverted with redo.
 
@@ -105,16 +115,16 @@ Steps, in order:
 ### Setup
 - **FR-S1** The edition determines the allowed player count, colors and factions (section 4.1).
 - **FR-S2** Players are entered in clockwise seating order with a name, faction and color. Names, factions and colors must each be unique. The game cannot start until every field is filled in.
-- **FR-S3** Choosing a color that another player already has swaps the two players' colors.
+- **FR-S3** Choosing a color that another player already has swaps the two players' colors. In Twilight's Fall the faction sets the color, which cannot be chosen.
 - **FR-S4** One player is marked as the starting speaker; a random choice is available.
-- **FR-S5** It can be set whether the custodians token is already removed.
+- **FR-S5** It can be set whether the custodians token is already removed, except in Twilight's Fall.
 - **FR-S6** The faction list can be searched by typing any part of a name; capitals, punctuation and word order do not matter. Factions another player already has are shown as taken and cannot be chosen.
 
 ### Strategy phase
 - **FR-ST1** The app shows the player on the clock and their position in the pick sequence, following the rules in section 4.3.
 - **FR-ST2** Tapping an available card assigns it to the player on the clock. Cards already picked show their owner and cannot be picked again.
 - **FR-ST3** Unpicked cards show the trade goods lying on them. Trade goods are added and taken as described in section 4.3.
-- **FR-ST4** If Naalu is in the game, the 0 token holder is confirmed after all picks, before the action phase starts. It defaults to the Naalu player, and can be changed to any player or to nobody.
+- **FR-ST4** If Naalu is in the game, the 0 token holder is confirmed after all picks, before the action phase starts. It defaults to the Naalu player, and can be changed to any player or to nobody. In Twilight's Fall it is always asked for; it defaults to nobody in the first round, and then to the holder of the previous round.
 
 ### Action phase
 - **FR-A1** The app shows the current player with their faction and strategy cards.
@@ -122,19 +132,19 @@ Steps, in order:
 - **FR-A3** *End turn* moves to the next player who has not passed, in initiative order, wrapping around.
 - **FR-A4** *Pass* is available only when all of the current player's strategy cards are used, and explains why otherwise.
 - **FR-A5** When the last player passes, the status phase starts.
-- **FR-A6** Marking Politics as used asks for the new speaker. The current speaker can be kept.
+- **FR-A6** Marking Politics as used asks for the new speaker. The current speaker can be kept. In Twilight's Fall, Tyrannus asks for the new speaker and then the new tyrant, and offers only the players allowed by section 4.7.
 
 ### Always-visible overview
-- **FR-D1** The current round number and phase are always shown. The agenda phase is shown as skipped while the custodians token is on Mecatol Rex.
+- **FR-D1** The current round number and phase are always shown. The agenda phase is shown as skipped while the custodians token is on Mecatol Rex, and the benediction phase while there is no tyrant.
 - **FR-D2** The speaker is always shown and can be changed at any time.
-- **FR-D3** The custodians status can be changed at any time; it decides whether the agenda phase follows the status phase.
-- **FR-D4** A player list shows, for each player: color, name, faction, strategy card(s) with number and name, whether each card was used, initiative, and badges for speaker, 0 token, passed and on the clock.
+- **FR-D3** The custodians status can be changed at any time; it decides whether the agenda phase follows the status phase. In Twilight's Fall, the tyrant is shown and can be changed instead.
+- **FR-D4** A player list shows, for each player: color, name, faction, strategy card(s) with number and name, whether each card was used, initiative, and badges for speaker, tyrant, 0 token, passed and on the clock.
 - **FR-D5** The player list is ordered by pick order (from the speaker, clockwise) during the strategy phase, and by initiative in all other phases.
 
 ### End of round
 - **FR-E1** The status phase shows the steps of section 4.5 as a checklist, together with the scoring order.
-- **FR-E2** If the agenda phase is active, it follows with the steps of section 4.6 and the voting order.
-- **FR-E3** Starting the next round increases the round number and clears the strategy cards, used markers and passes. The speaker and the trade goods on cards are kept.
+- **FR-E2** If the agenda phase is active, it follows with the steps of section 4.6 and the voting order. In Twilight's Fall, the benediction phase follows if there is a tyrant, with the steps of section 4.7 and the tyrant's name.
+- **FR-E3** Starting the next round increases the round number and clears the strategy cards, used markers and passes. The speaker, the tyrant and the trade goods on cards are kept.
 
 ### Corrections and persistence
 - **FR-H1** Every change to the game can be undone and redone. At least the last 100 steps are kept.
@@ -167,6 +177,8 @@ Steps, in order:
 ## 8. Open points
 
 - The Thunder's Edge faction names need to be checked against the official rulebook.
+- The name "Il Sai Lakoe, Herald of Thorns" and the colors of the Mahact Kings come from fan references; the Twilight's Fall rulebook does not list them.
+- Played without Prophecy of Kings, the pink and orange Mahact Kings use plastic of another color. The app still shows pink and orange.
 - The revised Thunder's Edge strategy cards are only labelled as revised; their changed texts are not shown, since the app does not show any card texts.
 
 ## 9. Solution overview
@@ -176,5 +188,5 @@ Steps, in order:
   - `src/data/`: static game data (editions, factions, strategy cards, checklist steps).
   - `src/game/`: the game logic. A pure reducer turns the current game state and an action into the next state (`reducer.ts`). Derived values such as pick order, initiative order and whether a player may pass are computed in `selectors.ts`. `history.ts` wraps the reducer with labelled undo/redo and keeps the log, `log.ts` formats the log for display and download, and `storage.ts` saves and loads the game in the browser's local storage, with a format version.
   - `src/ui/`: Preact components. The game screen is chosen by the current phase.
-- **State:** a single plain, serializable object holding the edition, players in seating order, round, phase, speaker, custodians status, 0 token holder, trade goods per card, picks, used cards, passed players and checklist progress.
+- **State:** a single plain, serializable object holding the edition, players in seating order, round, phase, speaker, custodians status, tyrant, 0 token holder, trade goods per card, picks, used cards, passed players and checklist progress.
 - **Versioning:** Semantic Versioning, with changes recorded in `CHANGELOG.md`. The version and build commit are added at build time.

@@ -25,6 +25,7 @@ export function PlayerTable({ state, dispatch }: PhaseProps) {
                 <div class="name">
                   {p.name}
                   {p.id === state.speakerId && <span class="badge speaker">Speaker</span>}
+                  {p.id === state.tyrantId && <span class="badge tyrant">Tyrant</span>}
                   {p.id === state.zeroTokenHolderId && <span class="badge zero">0 token</span>}
                   {passed && <span class="badge passed-badge">Passed</span>}
                   {p.id === onClock && <span class="badge clock">On the clock</span>}
@@ -34,7 +35,7 @@ export function PlayerTable({ state, dispatch }: PhaseProps) {
               <div class="cards">
                 {state.phase !== 'strategy' && Number.isFinite(init) && <span class="initiative" title="Initiative">{init}</span>}
                 {cards.map((id) => {
-                  const card = cardById(id);
+                  const card = cardById(state.edition, id);
                   const used = state.used.includes(id);
                   return (
                     <button

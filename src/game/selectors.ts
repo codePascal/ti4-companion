@@ -1,7 +1,7 @@
 import { EDITIONS } from '../data/editions';
 import { factionsForSets, NAALU_ID } from '../data/factions';
-import { STRATEGY_CARDS } from '../data/strategyCards';
-import type { GameState, Player } from './types';
+import { cardsFor } from '../data/strategyCards';
+import type { GameState, Phase, Player } from './types';
 
 /** With 3–4 players each player picks two strategy cards, otherwise one. */
 export function cardsPerPlayer(playerCount: number): number {
@@ -42,10 +42,10 @@ export function ownerOf(state: GameState, cardId: number): string | undefined {
 }
 
 export function availableCards(state: GameState): number[] {
-  return STRATEGY_CARDS.map((c) => c.id).filter((id) => ownerOf(state, id) === undefined);
+  return cardsFor(state.edition).map((c) => c.id).filter((id) => ownerOf(state, id) === undefined);
 }
 
-/** Initiative value: 0 for the holder of the Naalu token, else the player's lowest card number. */
+/** Initiative value: 0 for the holder of the 0 token, else the player's lowest card number. */
 export function initiative(state: GameState, playerId: string): number {
   if (state.zeroTokenHolderId === playerId) return 0;
   const cards = cardsOf(state, playerId);
@@ -79,6 +79,19 @@ export function displayOrder(state: GameState): Player[] {
 
 export function defaultZeroTokenHolder(players: Player[]): string | null {
   return players.find((p) => p.factionId === NAALU_ID)?.id ?? null;
+}
+
+export function isTwilightsFall(state: GameState): boolean {
+  return !!EDITIONS[state.edition].twilightsFall;
+}
+
+/**
+ * Phase between the status phase and the next round, or null when it is skipped: the benediction phase
+ * needs a tyrant, the agenda phase needs the custodians token removed.
+ */
+export function phaseAfterStatus(state: GameState): Extract<Phase, 'agenda' | 'benediction'> | null {
+  if (isTwilightsFall(state)) return state.tyrantId ? 'benediction' : null;
+  return state.custodiansRemoved ? 'agenda' : null;
 }
 
 export function factionsForEdition(edition: GameState['edition']) {

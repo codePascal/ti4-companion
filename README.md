@@ -2,7 +2,7 @@
 
 An unofficial, lightweight web app for one shared tablet or laptop at the table during a Twilight Imperium 4th Edition game. It keeps track of the round, the speaker, strategy card picks, the action-phase turn order and the steps at the end of each round, so the players don't have to.
 
-Supports the base game, Prophecy of Kings and Thunder's Edge, for 3–8 players.
+Supports the base game, Prophecy of Kings and Thunder's Edge, including its Twilight's Fall game mode, for 3–8 players.
 
 For the full description of goals, rules, use cases and requirements, see [docs/requirements.md](docs/requirements.md). Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -12,6 +12,7 @@ For the full description of goals, rules, use cases and requirements, see [docs/
 - **Strategy phase:** shows who is on the clock, starting with the speaker and going clockwise. With 3–4 players everyone picks two cards. Unpicked cards collect trade goods. If Naalu is in the game, the "0" token holder is confirmed before the action phase.
 - **Action phase:** turn order by initiative (lowest card; the 0 token goes first). *End turn* moves to the next player who hasn't passed. Each strategy card can be marked as used, and *Pass* is only allowed once all of a player's cards are used. Using Politics asks for the new speaker.
 - **Status and agenda phases:** step-by-step checklists with scoring and voting order. The agenda phase runs only once the custodians token has been removed from Mecatol Rex (a toggle in the header).
+- **Twilight's Fall:** own factions with fixed colors and own strategy cards. Using Tyrannus asks for the new speaker and the new tyrant. The benediction phase replaces the agenda phase and runs only if there is a tyrant. Any player can hold the "0" token.
 - **Always visible:** round, phase, speaker, and the player order with colors, factions, strategy cards and whether each card was used.
 - **Undo and redo:** the header buttons name the step they revert or re-apply ("Undo: Cara picked Politics"). Keyboard: Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y to redo.
 - **Log:** the *Log* button in the header switches between the game and a list of every action with its date and time, including undo and redo. *Download* saves it as a text file.

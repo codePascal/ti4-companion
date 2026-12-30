@@ -1,6 +1,6 @@
 import { EDITIONS } from '../data/editions';
-import { STRATEGY_CARDS } from '../data/strategyCards';
-import { currentPicker, defaultZeroTokenHolder, ownerOf, pickOrder, picksComplete } from '../game/selectors';
+import { cardsFor } from '../data/strategyCards';
+import { currentPicker, defaultZeroTokenHolder, isTwilightsFall, ownerOf, pickOrder, picksComplete } from '../game/selectors';
 import { colorVars, type PhaseProps, playerById } from './util';
 
 export function StrategyPhase({ state, dispatch }: PhaseProps) {
@@ -8,8 +8,10 @@ export function StrategyPhase({ state, dispatch }: PhaseProps) {
   const total = pickOrder(state).length;
   const complete = picksComplete(state);
   const revised = EDITIONS[state.edition].revisedStrategyCards;
-  // The 0 token is only in games with Naalu. A holder set in an older saved game can still be changed.
-  const hasZeroToken = defaultZeroTokenHolder(state.players) !== null || state.zeroTokenHolderId !== null;
+  // The 0 token is only in games with Naalu, but any player can get it in Twilight's Fall.
+  // A holder set in an older saved game can still be changed.
+  const twilightsFall = isTwilightsFall(state);
+  const hasZeroToken = twilightsFall || defaultZeroTokenHolder(state.players) !== null || state.zeroTokenHolderId !== null;
 
   return (
     <div class="strategy">
@@ -28,7 +30,7 @@ export function StrategyPhase({ state, dispatch }: PhaseProps) {
       </div>
 
       <div class="card-grid">
-        {STRATEGY_CARDS.map((card) => {
+        {cardsFor(state.edition).map((card) => {
           const owner = playerById(state, ownerOf(state, card.id));
           const tg = state.tradeGoods[card.id] ?? 0;
           return (
@@ -54,7 +56,7 @@ export function StrategyPhase({ state, dispatch }: PhaseProps) {
         <div class="finish">
           {hasZeroToken && (
             <label class="field">
-              <span>Naalu "0" token holder (goes first)</span>
+              <span>{twilightsFall ? '' : 'Naalu '}"0" token holder (goes first)</span>
               <select
                 value={state.zeroTokenHolderId ?? ''}
                 onChange={(e) => dispatch({ type: 'SET_ZERO_TOKEN', playerId: e.currentTarget.value || null })}

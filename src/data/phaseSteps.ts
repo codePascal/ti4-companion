@@ -20,3 +20,10 @@ export const AGENDA_STEPS: PhaseStep[] = [
   { id: 'agenda2', title: 'Second agenda', detail: 'Repeat for a second agenda.' },
   { id: 'readyPlanets', title: 'Ready planets', detail: 'Ready all exhausted planets.' },
 ];
+
+/** Twilight's Fall: replaces the agenda phase. */
+export const BENEDICTION_STEPS: PhaseStep[] = [
+  { id: 'drawEdicts', title: 'Draw edicts', detail: 'The tyrant draws 3 edict cards.' },
+  { id: 'resolveEdict', title: 'Resolve an edict', detail: 'The tyrant chooses 1 of them to resolve.' },
+  { id: 'shuffleEdicts', title: 'Shuffle edicts', detail: 'Shuffle all 3 cards back into the edict deck, unless the edict says otherwise.' },
+];

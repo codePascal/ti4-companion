@@ -1,11 +1,13 @@
-import { POLITICS, STRATEGY_CARDS } from '../data/strategyCards';
+import { cardsFor, SPEAKER_CARD } from '../data/strategyCards';
 import {
   availableCards,
   canPass,
   currentPicker,
   defaultZeroTokenHolder,
   initiativeOrder,
+  isTwilightsFall,
   nextActivePlayer,
+  phaseAfterStatus,
   picksComplete,
 } from './selectors';
 import type { Action, GameState, StartGamePayload } from './types';
@@ -21,13 +23,15 @@ export function createGame({ edition, players, speakerId, custodiansRemoved }: S
     speakerId,
     custodiansRemoved,
     zeroTokenHolderId: defaultZeroTokenHolder(players),
-    tradeGoods: Object.fromEntries(STRATEGY_CARDS.map((c) => [c.id, 0])),
+    tradeGoods: Object.fromEntries(cardsFor(edition).map((c) => [c.id, 0])),
     picks: [],
     actionTurnId: null,
     used: [],
     passed: [],
     checklist: [],
     speakerPrompt: false,
+    tyrantId: null,
+    tyrantPrompt: false,
   };
 }
 
@@ -36,13 +40,15 @@ function startNextRound(state: GameState): GameState {
     ...state,
     round: state.round + 1,
     phase: 'strategy',
-    zeroTokenHolderId: defaultZeroTokenHolder(state.players),
+    // In Twilight's Fall any player can have the ability that gives the 0 token, and usually keeps it.
+    zeroTokenHolderId: isTwilightsFall(state) ? state.zeroTokenHolderId : defaultZeroTokenHolder(state.players),
     picks: [],
     actionTurnId: null,
     used: [],
     passed: [],
     checklist: [],
     speakerPrompt: false,
+    tyrantPrompt: false,
   };
 }
 
@@ -83,13 +89,11 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'TOGGLE_CARD_USED': {
       if (state.phase !== 'action') return state;
       if (!state.picks.some((p) => p.cardId === action.cardId)) return state;
-      const nowUsed = !state.used.includes(action.cardId);
-      return {
-        ...state,
-        used: toggle(state.used, action.cardId),
-        // Using Politics means choosing a new speaker.
-        speakerPrompt: action.cardId === POLITICS ? nowUsed : state.speakerPrompt,
-      };
+      const used = toggle(state.used, action.cardId);
+      if (action.cardId !== SPEAKER_CARD) return { ...state, used };
+      const nowUsed = used.includes(action.cardId);
+      // Politics means choosing a new speaker; Tyrannus also a new tyrant.
+      return { ...state, used, speakerPrompt: nowUsed, tyrantPrompt: nowUsed && isTwilightsFall(state) };
     }
 
     case 'ADVANCE': {
@@ -116,19 +120,29 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'DISMISS_SPEAKER_PROMPT':
       return state.speakerPrompt ? { ...state, speakerPrompt: false } : state;
 
+    case 'SET_TYRANT':
+      if (!isTwilightsFall(state) || !state.players.some((p) => p.id === action.playerId)) return state;
+      if (action.playerId === state.tyrantId && !state.tyrantPrompt) return state;
+      return { ...state, tyrantId: action.playerId, tyrantPrompt: false };
+
+    case 'DISMISS_TYRANT_PROMPT':
+      return state.tyrantPrompt ? { ...state, tyrantPrompt: false } : state;
+
     case 'TOGGLE_CUSTODIANS':
       return { ...state, custodiansRemoved: !state.custodiansRemoved };
 
     case 'TOGGLE_STEP':
-      if (state.phase !== 'status' && state.phase !== 'agenda') return state;
+      if (state.phase === 'strategy' || state.phase === 'action') return state;
       return { ...state, checklist: toggle(state.checklist, action.stepId) };
 
-    case 'END_STATUS':
+    case 'END_STATUS': {
       if (state.phase !== 'status') return state;
-      return state.custodiansRemoved ? { ...state, phase: 'agenda', checklist: [] } : startNextRound(state);
+      const phase = phaseAfterStatus(state);
+      return phase ? { ...state, phase, checklist: [] } : startNextRound(state);
+    }
 
     case 'END_AGENDA':
-      if (state.phase !== 'agenda') return state;
+      if (state.phase !== 'agenda' && state.phase !== 'benediction') return state;
       return startNextRound(state);
   }
 }

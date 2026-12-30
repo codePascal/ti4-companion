@@ -60,6 +60,27 @@ describe('storage', () => {
     expect(loadSession(store)).toEqual({ present, past, future, log: [] });
   });
 
+  it('loads version 3 saves (no tyrant) unchanged', () => {
+    const store = memoryStore();
+    const { present, past, future, log } = session();
+    const { tyrantId, tyrantPrompt, ...state } = present!;
+    store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state, past, future, log }));
+    expect(loadSession(store)).toEqual({ present: state, past, future, log });
+  });
+
+  it("round-trips a Twilight's Fall game in the benediction phase", () => {
+    const store = memoryStore();
+    const game = createGame({ edition: 'tf', players: newGame().players, speakerId: 'a', custodiansRemoved: false });
+    const h = historyReducer(emptyHistory({ ...game, tyrantId: 'b', phase: 'status' }), { type: 'END_STATUS', at: 1 });
+    const done = historyReducer(h, { type: 'TOGGLE_STEP', stepId: 'drawEdicts', at: 2 });
+    expect(done.log.map((e) => [e.phase, e.text])).toEqual([
+      ['status', 'Start benediction phase'],
+      ['benediction', 'Checked "Draw edicts"'],
+    ]);
+    saveSession(done, store);
+    expect(loadSession(store)).toEqual(done);
+  });
+
   it('keeps the game and its history but drops a damaged log', () => {
     const h = session();
     const [entry] = h.log;

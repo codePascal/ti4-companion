@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Twilight's Fall**: the game mode from Thunder's Edge can be chosen as an edition, with its eight factions in their fixed colors and its own strategy cards. Using Tyrannus asks for the new speaker and then the new tyrant. The benediction phase replaces the agenda phase and is skipped while there is no tyrant. The "0" token can go to any player, who keeps it in the following rounds.
+
+### Changed
+
+- The save format is now version 4. Existing games still load.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

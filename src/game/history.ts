@@ -1,8 +1,8 @@
-import { AGENDA_STEPS, STATUS_STEPS } from '../data/phaseSteps';
+import { AGENDA_STEPS, BENEDICTION_STEPS, STATUS_STEPS } from '../data/phaseSteps';
 import { cardById } from '../data/strategyCards';
 import type { LogEntry } from './log';
 import { createGame, reducer } from './reducer';
-import { currentPicker } from './selectors';
+import { currentPicker, phaseAfterStatus } from './selectors';
 import type { Action, GameState } from './types';
 
 /** Most undo steps kept; older ones are dropped. */
@@ -45,13 +45,13 @@ export function describeAction(state: GameState, action: Action): string {
     case 'START_GAME':
       return 'Start game';
     case 'PICK_CARD':
-      return `${currentPicker(state)?.name ?? '?'} picked ${cardById(action.cardId).name}`;
+      return `${currentPicker(state)?.name ?? '?'} picked ${cardById(state.edition, action.cardId).name}`;
     case 'SET_ZERO_TOKEN':
       return `0 token to ${nameOf(state, action.playerId)}`;
     case 'START_ACTION_PHASE':
       return 'Start action phase';
     case 'TOGGLE_CARD_USED':
-      return `${cardById(action.cardId).name} marked ${state.used.includes(action.cardId) ? 'unused' : 'used'}`;
+      return `${cardById(state.edition, action.cardId).name} marked ${state.used.includes(action.cardId) ? 'unused' : 'used'}`;
     case 'ADVANCE':
       return `End of ${nameOf(state, state.actionTurnId)}'s turn`;
     case 'PASS':
@@ -60,14 +60,20 @@ export function describeAction(state: GameState, action: Action): string {
       return `${nameOf(state, action.playerId)} became speaker`;
     case 'DISMISS_SPEAKER_PROMPT':
       return 'Kept the speaker';
+    case 'SET_TYRANT':
+      return `${nameOf(state, action.playerId)} became tyrant`;
+    case 'DISMISS_TYRANT_PROMPT':
+      return state.tyrantId ? 'Kept the tyrant' : 'No tyrant chosen';
     case 'TOGGLE_CUSTODIANS':
       return state.custodiansRemoved ? 'Custodians put back' : 'Custodians removed';
     case 'TOGGLE_STEP': {
-      const step = [...STATUS_STEPS, ...AGENDA_STEPS].find((s) => s.id === action.stepId);
+      const step = [...STATUS_STEPS, ...AGENDA_STEPS, ...BENEDICTION_STEPS].find((s) => s.id === action.stepId);
       return `${state.checklist.includes(action.stepId) ? 'Unchecked' : 'Checked'} "${step?.title ?? action.stepId}"`;
     }
-    case 'END_STATUS':
-      return state.custodiansRemoved ? 'Start agenda phase' : `Start round ${state.round + 1}`;
+    case 'END_STATUS': {
+      const phase = phaseAfterStatus(state);
+      return phase ? `Start ${phase} phase` : `Start round ${state.round + 1}`;
+    }
     case 'END_AGENDA':
       return `Start round ${state.round + 1}`;
   }
