@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { newClock } from './clock';
 import { emptyHistory, historyReducer, type History, type HistoryAction } from './history';
 import { createGame } from './reducer';
-import { loadSession, saveSession, STORAGE_KEY } from './storage';
+import { LAST_ACTIVE_KEY, loadLastActive, loadSession, saveLastActive, saveSession, STORAGE_KEY } from './storage';
 
 function memoryStore() {
   const data = new Map<string, string>();
@@ -28,21 +29,30 @@ const session = (): History => {
 };
 
 describe('storage', () => {
-  it('round-trips the game with its undo and redo history and log', () => {
+  it('round-trips the game with its undo and redo history, log and clock', () => {
     const store = memoryStore();
     const h = session();
     expect(h.past).toHaveLength(1);
     expect(h.future).toHaveLength(1);
     expect(h.log).toHaveLength(3);
+    expect(h.clock.times.players).toEqual({
+      b: { strategy: 0, action: 0 },
+      c: { strategy: 1000, action: 0 },
+      a: { strategy: 1000, action: 0 },
+    });
     saveSession(h, store);
     expect(loadSession(store)).toEqual(h);
+    const paused = historyReducer(h, { type: 'PAUSE', at: 9000 });
+    saveSession(paused, store);
+    expect(loadSession(store)).toEqual(paused);
   });
 
   it('removes the save when there is no game', () => {
     const store = memoryStore();
     saveSession(session(), store);
+    saveLastActive(5, store);
     saveSession(emptyHistory(), store);
-    expect(store.data.has(STORAGE_KEY)).toBe(false);
+    expect(store.data.size).toBe(0);
     expect(loadSession(store)).toEqual(emptyHistory());
   });
 
@@ -50,22 +60,48 @@ describe('storage', () => {
     const store = memoryStore();
     const state = newGame();
     store.setItem(STORAGE_KEY, JSON.stringify({ version: 1, state }));
-    expect(loadSession(store)).toEqual(emptyHistory(state));
+    expect(loadSession(store, 777)).toEqual(emptyHistory(state, 777));
   });
 
   it('loads version 2 saves (no log) with their history and an empty log', () => {
     const store = memoryStore();
     const { present, past, future } = session();
     store.setItem(STORAGE_KEY, JSON.stringify({ version: 2, state: present, past, future }));
-    expect(loadSession(store)).toEqual({ present, past, future, log: [] });
+    expect(loadSession(store, 777)).toEqual({ present, past, future, log: [], clock: newClock(777) });
   });
 
-  it('loads version 3 saves (no tyrant) unchanged', () => {
+  it('loads version 3 saves (no tyrant) with times starting at zero', () => {
     const store = memoryStore();
     const { present, past, future, log } = session();
     const { tyrantId, tyrantPrompt, ...state } = present!;
     store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state, past, future, log }));
-    expect(loadSession(store)).toEqual({ present: state, past, future, log });
+    expect(loadSession(store, 777)).toEqual({ present: state, past, future, log, clock: newClock(777) });
+  });
+
+  it('keeps the game, its history and its log but drops damaged times', () => {
+    const h = session();
+    const { present: state, past, future, log, clock } = h;
+    const { times } = clock;
+    const damaged = [
+      undefined,
+      null,
+      'x',
+      {},
+      { since: 1 },
+      { times },
+      { times, since: '1' },
+      { times, since: 1e300 },
+      { times: { ...times, other: null }, since: 1 },
+      { times: { ...times, status: -1 }, since: 1 },
+      { times: { ...times, players: null }, since: 1 },
+      { times: { ...times, players: { a: null } }, since: 1 },
+      { times: { ...times, players: { a: { strategy: 1 } } }, since: 1 },
+    ];
+    for (const value of damaged) {
+      const store = memoryStore();
+      store.setItem(STORAGE_KEY, JSON.stringify({ version: 4, state, past, future, log, clock: value }));
+      expect(loadSession(store, 777)).toEqual({ ...h, clock: newClock(777) });
+    }
   });
 
   it("round-trips a Twilight's Fall game in the benediction phase", () => {
@@ -86,7 +122,7 @@ describe('storage', () => {
     const [entry] = h.log;
     for (const log of [undefined, 'x', [null], [{ ...entry, at: 1e300 }], [{ ...entry, phase: 'x' }], [{ ...entry, text: 1 }]]) {
       const store = memoryStore();
-      store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: h.past, future: h.future, log }));
+      store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: h.past, future: h.future, log, clock: h.clock }));
       expect(loadSession(store)).toEqual({ ...h, log: [] });
     }
   });
@@ -94,8 +130,8 @@ describe('storage', () => {
   it('keeps the game and its log but drops a damaged history', () => {
     const store = memoryStore();
     const h = session();
-    store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: [{ label: 'x', state: { round: 1 } }], future: [], log: h.log }));
-    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log });
+    store.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: h.present, past: [{ label: 'x', state: { round: 1 } }], future: [], log: h.log, clock: h.clock }));
+    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log, clock: h.clock });
   });
 
   it('ignores corrupt, unknown-version or malformed saves', () => {
@@ -118,15 +154,26 @@ describe('storage', () => {
     };
     const h = session();
     const size = (part: Partial<History>) => {
-      const { present, past, future, log } = { ...h, ...part };
-      return JSON.stringify({ version: 3, state: present, past, future, log }).length;
+      const { present, past, future, log, clock } = { ...h, ...part };
+      return JSON.stringify({ version: 4, state: present, past, future, log, clock }).length;
     };
     quota = size({}) - 1;
     saveSession(h, store);
-    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log });
+    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), log: h.log, clock: h.clock });
     quota = size({ past: [], future: [] }) - 1;
     saveSession(h, store);
-    expect(loadSession(store)).toEqual(emptyHistory(h.present));
+    expect(loadSession(store)).toEqual({ ...emptyHistory(h.present), clock: h.clock });
+  });
+
+  it('remembers when the app was last active, and ignores damaged values', () => {
+    const store = memoryStore();
+    expect(loadLastActive(store)).toBeNull();
+    saveLastActive(12_345, store);
+    expect(loadLastActive(store)).toBe(12_345);
+    for (const value of ['', 'x', '"5"', '1e300', '{}']) {
+      store.setItem(LAST_ACTIVE_KEY, value);
+      expect(loadLastActive(store)).toBeNull();
+    }
   });
 
   it('survives storage that throws', () => {
@@ -137,5 +184,7 @@ describe('storage', () => {
     };
     expect(loadSession(broken)).toEqual(emptyHistory());
     expect(() => saveSession(session(), broken)).not.toThrow();
+    expect(loadLastActive(broken)).toBeNull();
+    expect(() => saveLastActive(1, broken)).not.toThrow();
   });
 });

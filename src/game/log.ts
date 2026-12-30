@@ -1,3 +1,4 @@
+import { formatDuration, type TimesTable } from './clock';
 import type { Phase } from './types';
 
 /** One line of the game log. */
@@ -57,10 +58,17 @@ export function logSections(log: LogEntry[]): LogSection[] {
   return sections;
 }
 
-/** The complete log as plain text, oldest entry first. */
-export function logToText(log: LogEntry[]): string {
+/** The complete log as plain text, oldest entry first, followed by the times. */
+export function logToText(log: LogEntry[], times: TimesTable): string {
   const lines = log.map((e) => `${formatDate(e.at)} ${formatTime(e.at)}  ${formatPhase(e)}  ${e.text}`);
-  return ['TI4 Companion: game log', '', ...lines, ''].join('\n');
+  const timeLines = [
+    ...times.players.map(
+      (p) => `${p.name}: ${formatDuration(p.total)} (strategy ${formatDuration(p.strategy)}, action ${formatDuration(p.action)})`,
+    ),
+    ...times.shared.map((s) => `${s.label}: ${formatDuration(s.seconds)}`),
+    `Total playing time: ${formatDuration(times.total)}`,
+  ];
+  return ['TI4 Companion: game log', '', ...lines, '', 'Times', '', ...timeLines, ''].join('\n');
 }
 
 /** File name for the downloaded log, dated by its first entry. */

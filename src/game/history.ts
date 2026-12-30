@@ -1,5 +1,6 @@
 import { AGENDA_STEPS, BENEDICTION_STEPS, STATUS_STEPS } from '../data/phaseSteps';
 import { cardById } from '../data/strategyCards';
+import { type Clock, newClock, settle } from './clock';
 import type { LogEntry } from './log';
 import { createGame, reducer } from './reducer';
 import { currentPicker, phaseAfterStatus } from './selectors';
@@ -24,14 +25,34 @@ export interface History {
   future: HistoryEntry[];
   /** Every action of this game, oldest first. Only ever added to, also by undo and redo. */
   log: LogEntry[];
+  /** Time on the clock so far. Kept outside the game state, so undo and redo never take time back. */
+  clock: Clock;
 }
 
-export type HistoryAction = Action | { type: 'NEW_GAME' } | { type: 'UNDO' } | { type: 'REDO' };
+export type HistoryAction =
+  | Action
+  | { type: 'NEW_GAME' }
+  | { type: 'UNDO' }
+  | { type: 'REDO' }
+  | { type: 'PAUSE' }
+  | { type: 'RESUME' }
+  /** Does not count the time since `from`. */
+  | { type: 'LEAVE_OUT_BREAK'; from: number };
 
 /** An action with the time it was made (milliseconds since the epoch), so the reducer never reads the clock. */
 export type TimedAction = HistoryAction & { at: number };
 
-export const emptyHistory = (present: GameState | null = null): History => ({ past: [], present, future: [], log: [] });
+/** History without any steps. With a game, its clock runs from `at`. */
+export const emptyHistory = (present: GameState | null = null, at = 0): History => ({
+  past: [],
+  present,
+  future: [],
+  log: [],
+  clock: newClock(present && at),
+});
+
+/** Whether the game is paused: nothing is timed, and the game cannot be changed. */
+export const isPaused = ({ present, clock }: History) => !!present && clock.since === null;
 
 /** Log entry for something done while the game was in `state`. */
 const logEntry = ({ round, phase }: GameState, at: number, text: string): LogEntry => ({ at, round, phase, text });
@@ -80,6 +101,7 @@ export function describeAction(state: GameState, action: Action): string {
 }
 
 export function historyReducer(history: History, action: TimedAction): History {
+  if (isPaused(history) && !['RESUME', 'NEW_GAME', 'START_GAME'].includes(action.type)) return history;
   switch (action.type) {
     case 'NEW_GAME':
       return emptyHistory();
@@ -87,7 +109,30 @@ export function historyReducer(history: History, action: TimedAction): History {
     // A new game starts with a clean history: there is no undo back into setup.
     case 'START_GAME': {
       const game = createGame(action.payload);
-      return { ...emptyHistory(game), log: [logEntry(game, action.at, describeAction(game, action))] };
+      return { ...emptyHistory(game, action.at), log: [logEntry(game, action.at, describeAction(game, action))] };
+    }
+
+    // Pausing is not an undo step, and the redo steps are kept.
+    case 'PAUSE': {
+      const { present, log, clock } = history;
+      if (!present) return history;
+      return {
+        ...history,
+        log: [...log, logEntry(present, action.at, 'Paused')],
+        clock: { ...settle(clock, present, action.at), since: null },
+      };
+    }
+
+    case 'RESUME': {
+      const { present, log, clock } = history;
+      if (!present || !isPaused(history)) return history;
+      return { ...history, log: [...log, logEntry(present, action.at, 'Resumed')], clock: { ...clock, since: action.at } };
+    }
+
+    case 'LEAVE_OUT_BREAK': {
+      const { present, clock } = history;
+      if (!present) return history;
+      return { ...history, clock: { ...settle(clock, present, action.from), since: action.at } };
     }
 
     case 'UNDO': {
@@ -98,6 +143,7 @@ export function historyReducer(history: History, action: TimedAction): History {
         present: prev.state,
         future: [{ state: history.present, label: prev.label }, ...history.future],
         log: [...history.log, logEntry(history.present, action.at, `Undo: ${prev.label}`)],
+        clock: settle(history.clock, history.present, action.at),
       };
     }
 
@@ -109,6 +155,7 @@ export function historyReducer(history: History, action: TimedAction): History {
         present: next.state,
         future: rest,
         log: [...history.log, logEntry(history.present, action.at, `Redo: ${next.label}`)],
+        clock: settle(history.clock, history.present, action.at),
       };
     }
 
@@ -124,6 +171,8 @@ export function historyReducer(history: History, action: TimedAction): History {
         present: next,
         future: [],
         log: [...history.log, logEntry(present, action.at, label)],
+        // The time until now counts for the player or phase before the action.
+        clock: settle(history.clock, present, action.at),
       };
     }
   }

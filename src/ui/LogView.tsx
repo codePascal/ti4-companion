@@ -1,7 +1,12 @@
+import { useState } from 'preact/hooks';
+import { type Clock, timesTable } from '../game/clock';
 import { formatPhase, formatTime, logFileName, logSections, logToText, type LogEntry } from '../game/log';
+import type { GameState } from '../game/types';
+import { TimesView } from './TimesView';
 
-function download(log: LogEntry[]) {
-  const url = URL.createObjectURL(new Blob([logToText(log)], { type: 'text/plain;charset=utf-8' }));
+function download(log: LogEntry[], clock: Clock, state: GameState) {
+  const text = logToText(log, timesTable(clock, state, Date.now()));
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = logFileName(log);
@@ -14,18 +19,20 @@ function download(log: LogEntry[]) {
 
 interface Props {
   log: LogEntry[];
+  clock: Clock;
+  state: GameState;
   onClose: () => void;
 }
 
-/** Every action of the current game with its time, newest first. */
-export function LogView({ log, onClose }: Props) {
-  const sections = logSections(log);
+/** The log and the times of the current game, one at a time. */
+export function LogView({ log, clock, state, onClose }: Props) {
+  const [tab, setTab] = useState<'log' | 'times'>('log');
   return (
     <section class="panel log" aria-labelledby="log-title">
       <div class="phase-head">
-        <h2 id="log-title">Game log</h2>
+        <h2 id="log-title">{tab === 'log' ? 'Game log' : 'Times'}</h2>
         <div class="log-actions">
-          <button disabled={log.length === 0} onClick={() => download(log)}>
+          <button disabled={log.length === 0} onClick={() => download(log, clock, state)}>
             Download
           </button>
           <button class="primary" onClick={onClose}>
@@ -33,6 +40,24 @@ export function LogView({ log, onClose }: Props) {
           </button>
         </div>
       </div>
+      <div class="tabs" role="group" aria-label="Show">
+        <button aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
+          Log
+        </button>
+        <button aria-pressed={tab === 'times'} onClick={() => setTab('times')}>
+          Times
+        </button>
+      </div>
+      {tab === 'log' ? <LogEntries log={log} /> : <TimesView clock={clock} state={state} />}
+    </section>
+  );
+}
+
+/** Every action with its time, newest first. */
+function LogEntries({ log }: { log: LogEntry[] }) {
+  const sections = logSections(log);
+  return (
+    <>
       {log.length === 0 && <p class="muted">Nothing logged yet. Actions appear here from now on.</p>}
       {sections.map((section, i) => (
         // Keyed from the oldest section, which never changes, since new ones are added on top.
@@ -49,6 +74,6 @@ export function LogView({ log, onClose }: Props) {
           </ol>
         </div>
       ))}
-    </section>
+    </>
   );
 }
