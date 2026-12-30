@@ -19,7 +19,7 @@ export function ActionPhase({ state, dispatch }: PhaseProps) {
 
       <div class="sc-toggles">
         {cards.map((id) => {
-          const card = cardById(id);
+          const card = cardById(state.edition, id);
           const used = state.used.includes(id);
           return (
             <label key={id} class={['sc-toggle', used && 'used'].filter(Boolean).join(' ')} style={{ '--sc': card.hex }}>

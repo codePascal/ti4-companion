@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { EDITION_LIST, EDITIONS, type EditionId } from '../data/editions';
-import { factionsForSets } from '../data/factions';
+import { factionById, factionsForSets } from '../data/factions';
 import type { StartGamePayload } from '../game/types';
 import { FactionPicker } from './FactionPicker';
 import { Footer } from './Footer';
@@ -24,6 +24,8 @@ export function SetupScreen({ onStart }: Props) {
   const [custodians, setCustodians] = useState(false);
 
   const ed = EDITIONS[edition];
+  // In Twilight's Fall the faction decides the color, and the custodians do not matter for the phases.
+  const twilightsFall = !!ed.twilightsFall;
   const factions = factionsForSets(ed.factionSets);
 
   const changeEdition = (id: EditionId) => {
@@ -31,13 +33,17 @@ export function SetupScreen({ onStart }: Props) {
     const factionIds = new Set(factionsForSets(next.factionSets).map((f) => f.id));
     const colorIds = new Set(next.colors.map((c) => c.id));
     setEdition(id);
-    setRows((rs) =>
-      rs.slice(0, next.maxPlayers).map((r) => ({
-        ...r,
-        factionId: factionIds.has(r.factionId) ? r.factionId : '',
-        colorId: colorIds.has(r.colorId) ? r.colorId : '',
-      })),
-    );
+    setRows((rs) => {
+      const kept = rs.slice(0, next.maxPlayers).map((r) => {
+        const factionId = factionIds.has(r.factionId) ? r.factionId : '';
+        const colorId = next.twilightsFall ? (factionById(factionId)?.colorId ?? '') : colorIds.has(r.colorId) ? r.colorId : '';
+        return { ...r, factionId, colorId };
+      });
+      if (!twilightsFall || next.twilightsFall) return kept;
+      // Colors can be chosen again: fill in the ones no faction had set.
+      const free = next.colors.filter((c) => !kept.some((r) => r.colorId === c.id));
+      return kept.map((r) => (r.colorId ? r : { ...r, colorId: free.shift()?.id ?? '' }));
+    });
     setSpeaker((s) => Math.min(s, next.maxPlayers - 1));
   };
 
@@ -46,12 +52,15 @@ export function SetupScreen({ onStart }: Props) {
       if (n <= rs.length) return rs.slice(0, n);
       const used = new Set(rs.map((r) => r.colorId));
       const free = ed.colors.filter((c) => !used.has(c.id));
-      return [...rs, ...Array.from({ length: n - rs.length }, (_, i) => emptyRow(free[i]?.id))];
+      return [...rs, ...Array.from({ length: n - rs.length }, (_, i) => emptyRow(twilightsFall ? '' : free[i]?.id))];
     });
     setSpeaker((s) => Math.min(s, n - 1));
   };
 
   const update = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  const changeFaction = (i: number, factionId: string) =>
+    update(i, twilightsFall ? { factionId, colorId: factionById(factionId)?.colorId ?? '' } : { factionId });
 
   // Choosing a color another player already has swaps the two colors.
   const changeColor = (i: number, colorId: string) =>
@@ -68,13 +77,13 @@ export function SetupScreen({ onStart }: Props) {
   const errors: string[] = [];
   if (rows.some((r) => !r.name.trim())) errors.push('Every player needs a name.');
   if (rows.some((r) => !r.factionId)) errors.push('Every player needs a faction.');
-  if (rows.some((r) => !r.colorId)) errors.push('Every player needs a color.');
+  if (!twilightsFall && rows.some((r) => !r.colorId)) errors.push('Every player needs a color.');
   if (new Set(rows.map((r) => r.name.trim().toLowerCase())).size !== rows.length) errors.push('Player names must be unique.');
 
   const start = () => {
     if (errors.length) return;
     const players = rows.map((r, i) => ({ id: `p${i + 1}`, name: r.name.trim(), factionId: r.factionId, colorId: r.colorId }));
-    onStart({ edition, players, speakerId: players[speaker].id, custodiansRemoved: custodians });
+    onStart({ edition, players, speakerId: players[speaker].id, custodiansRemoved: custodians && !twilightsFall });
   };
 
   return (
@@ -101,10 +110,12 @@ export function SetupScreen({ onStart }: Props) {
             ))}
           </select>
         </label>
-        <label class="toggle">
-          <input type="checkbox" checked={custodians} onChange={() => setCustodians(!custodians)} />
-          Custodians already removed (agenda phase active)
-        </label>
+        {!twilightsFall && (
+          <label class="toggle">
+            <input type="checkbox" checked={custodians} onChange={() => setCustodians(!custodians)} />
+            Custodians already removed (agenda phase active)
+          </label>
+        )}
       </div>
 
       <h2 class="panel-title">Players in clockwise seating order</h2>
@@ -139,24 +150,28 @@ export function SetupScreen({ onStart }: Props) {
                     factions={factions}
                     value={r.factionId}
                     isTaken={(factionId) => factionTaken(factionId, i)}
-                    onChange={(factionId) => update(i, { factionId })}
+                    onChange={(factionId) => changeFaction(i, factionId)}
                   />
                 </td>
                 <td>
                   <div class="color-cell">
                     <span class="color-dot" style={{ background: color?.hex ?? 'transparent' }} />
-                    <select aria-label={`Player ${i + 1} color`} value={r.colorId} onChange={(e) => changeColor(i, e.currentTarget.value)}>
-                      <option value="">Choose color…</option>
-                      {ed.colors.map((c) => {
-                        const holder = rows.findIndex((x, j) => j !== i && x.colorId === c.id);
-                        return (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                            {holder >= 0 ? ` (swap with ${rows[holder].name.trim() || `player ${holder + 1}`})` : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    {twilightsFall ? (
+                      <span>{color?.name}</span>
+                    ) : (
+                      <select aria-label={`Player ${i + 1} color`} value={r.colorId} onChange={(e) => changeColor(i, e.currentTarget.value)}>
+                        <option value="">Choose color…</option>
+                        {ed.colors.map((c) => {
+                          const holder = rows.findIndex((x, j) => j !== i && x.colorId === c.id);
+                          return (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                              {holder >= 0 ? ` (swap with ${rows[holder].name.trim() || `player ${holder + 1}`})` : ''}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
                   </div>
                 </td>
                 <td>

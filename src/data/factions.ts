@@ -4,9 +4,11 @@ export interface Faction {
   id: string;
   name: string;
   set: EditionId;
+  /** Color this faction is always played with, if it has one. */
+  colorId?: string;
 }
 
-const f = (id: string, name: string, set: EditionId): Faction => ({ id, name, set });
+const f = (id: string, name: string, set: EditionId, colorId?: string): Faction => ({ id, name, set, colorId });
 
 export const NAALU_ID = 'naalu';
 
@@ -44,6 +46,15 @@ export const FACTIONS: Faction[] = [
   f('firmament', 'The Firmament / The Obsidian', 'te'),
   f('bastion', 'Last Bastion', 'te'),
   f('ralnel', 'The Ral Nel Consortium', 'te'),
+  // Twilight's Fall
+  f('rubymonarch', 'The Ruby Monarch', 'tf', 'red'),
+  f('radiantaur', 'Radiant Aur', 'tf', 'orange'),
+  f('avaricerex', 'Avarice Rex', 'tf', 'yellow'),
+  f('ilsailakoe', 'Il Sai Lakoe, Herald of Thorns', 'tf', 'green'),
+  f('saintofswords', 'The Saint of Swords', 'tf', 'blue'),
+  f('ilnaviroset', 'Il Na Viroset', 'tf', 'purple'),
+  f('elnenjanovet', 'El Nen Janovet', 'tf', 'pink'),
+  f('sickeninglurch', 'A Sickening Lurch', 'tf', 'black'),
 ];
 
 export function factionsForSets(sets: EditionId[]): Faction[] {

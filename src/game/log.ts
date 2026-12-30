@@ -18,7 +18,13 @@ export interface LogSection {
   entries: LogEntry[];
 }
 
-const PHASE_NAMES: Record<Phase, string> = { strategy: 'Strategy', action: 'Action', status: 'Status', agenda: 'Agenda' };
+export const PHASE_NAMES: Record<Phase, string> = {
+  strategy: 'Strategy',
+  action: 'Action',
+  status: 'Status',
+  agenda: 'Agenda',
+  benediction: 'Benediction',
+};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

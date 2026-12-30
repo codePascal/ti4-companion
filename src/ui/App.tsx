@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useState } from 'preact/hooks';
+import { cardById, SPEAKER_CARD } from '../data/strategyCards';
 import { type HistoryAction, historyReducer } from '../game/history';
 import { loadSession, saveSession } from '../game/storage';
 import { ActionPhase } from './ActionPhase';
@@ -6,9 +7,9 @@ import { Checklist } from './Checklist';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { LogView } from './LogView';
+import { PlayerDialog } from './PlayerDialog';
 import { PlayerTable } from './PlayerTable';
 import { SetupScreen } from './SetupScreen';
-import { SpeakerDialog } from './SpeakerDialog';
 import { StrategyPhase } from './StrategyPhase';
 
 /** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. */
@@ -25,7 +26,8 @@ export function App() {
   const [history, send] = useReducer(historyReducer, null, () => loadSession());
   const dispatch = (action: HistoryAction) => send({ ...action, at: Date.now() });
   const [showLog, setShowLog] = useState(false);
-  const [changingSpeaker, setChangingSpeaker] = useState(false);
+  /** Role being changed by hand, from the header. */
+  const [changing, setChanging] = useState<'speaker' | 'tyrant' | null>(null);
   // Layout effect, not useEffect: it runs right after rendering, so a reload or a
   // closed tab straight after an action cannot outrun the save.
   useLayoutEffect(() => saveSession(history), [history]);
@@ -37,7 +39,7 @@ export function App() {
       const type = shortcut(e);
       if (!type) return;
       e.preventDefault();
-      setChangingSpeaker(false);
+      setChanging(null);
       dispatch({ type });
     };
     window.addEventListener('keydown', onKey);
@@ -52,6 +54,10 @@ export function App() {
     dispatch({ type: 'NEW_GAME' });
   };
 
+  // After Tyrannus, the speaker is chosen before the tyrant.
+  const choosing = state.speakerPrompt ? 'speaker' : state.tyrantPrompt ? 'tyrant' : changing;
+  const speakerCard = cardById(state.edition, SPEAKER_CARD).name;
+
   return (
     <div class={showLog ? 'app showing-log' : 'app'}>
       <Header
@@ -60,16 +66,17 @@ export function App() {
         undoLabel={history.past.at(-1)?.label}
         redoLabel={history.future[0]?.label}
         onUndo={() => {
-          setChangingSpeaker(false);
+          setChanging(null);
           dispatch({ type: 'UNDO' });
         }}
         onRedo={() => {
-          setChangingSpeaker(false);
+          setChanging(null);
           dispatch({ type: 'REDO' });
         }}
         showLog={showLog}
         onToggleLog={() => setShowLog(!showLog)}
-        onChangeSpeaker={() => setChangingSpeaker(true)}
+        onChangeSpeaker={() => setChanging('speaker')}
+        onChangeTyrant={() => setChanging('tyrant')}
         onNewGame={newGame}
       />
       {showLog ? (
@@ -84,22 +91,43 @@ export function App() {
           <section class="panel phase-panel">
             {state.phase === 'strategy' && <StrategyPhase state={state} dispatch={dispatch} />}
             {state.phase === 'action' && <ActionPhase state={state} dispatch={dispatch} />}
-            {(state.phase === 'status' || state.phase === 'agenda') && <Checklist state={state} dispatch={dispatch} />}
+            {state.phase !== 'strategy' && state.phase !== 'action' && <Checklist state={state} dispatch={dispatch} />}
           </section>
         </main>
       )}
       <Footer />
-      {(state.speakerPrompt || changingSpeaker) && (
-        <SpeakerDialog
-          state={state}
-          reason={state.speakerPrompt ? 'Politics was used: choose the new speaker.' : 'Choose the new speaker.'}
+      {choosing === 'speaker' && (
+        <PlayerDialog
+          title="New speaker"
+          reason={state.speakerPrompt ? `${speakerCard} was used: choose the new speaker.` : 'Choose the new speaker.'}
+          // Tyrannus: a player other than the speaker, then one other than the new speaker and the tyrant.
+          players={state.players.filter((p) => !(state.tyrantPrompt && p.id === state.speakerId))}
+          currentId={state.speakerId}
+          cancelLabel="Keep current speaker"
           onChoose={(playerId) => {
             dispatch({ type: 'SET_SPEAKER', playerId });
-            setChangingSpeaker(false);
+            setChanging(null);
           }}
           onCancel={() => {
             dispatch({ type: 'DISMISS_SPEAKER_PROMPT' });
-            setChangingSpeaker(false);
+            setChanging(null);
+          }}
+        />
+      )}
+      {choosing === 'tyrant' && (
+        <PlayerDialog
+          title="New tyrant"
+          reason={state.tyrantPrompt ? `${speakerCard} was used: choose the new tyrant.` : 'Choose the new tyrant.'}
+          players={state.players.filter((p) => !(state.tyrantPrompt && [state.speakerId, state.tyrantId].includes(p.id)))}
+          currentId={state.tyrantId}
+          cancelLabel={state.tyrantId ? 'Keep current tyrant' : 'No tyrant'}
+          onChoose={(playerId) => {
+            dispatch({ type: 'SET_TYRANT', playerId });
+            setChanging(null);
+          }}
+          onCancel={() => {
+            dispatch({ type: 'DISMISS_TYRANT_PROMPT' });
+            setChanging(null);
           }}
         />
       )}

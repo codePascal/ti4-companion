@@ -1,6 +1,6 @@
 import type { EditionId } from '../data/editions';
 
-export type Phase = 'strategy' | 'action' | 'status' | 'agenda';
+export type Phase = 'strategy' | 'action' | 'status' | 'agenda' | 'benediction';
 
 export interface Player {
   id: string;
@@ -22,7 +22,7 @@ export interface GameState {
   players: Player[];
   speakerId: string;
   custodiansRemoved: boolean;
-  /** Holder of the Naalu "0" initiative token this round, if any. */
+  /** Holder of the "0" initiative token this round, if any. */
   zeroTokenHolderId: string | null;
   /** Trade goods lying on each unpicked strategy card, by card id. */
   tradeGoods: Record<number, number>;
@@ -34,10 +34,14 @@ export interface GameState {
   used: number[];
   /** Players who passed this action phase. */
   passed: string[];
-  /** Completed checklist step ids of the current status/agenda phase. */
+  /** Completed checklist step ids of the current status, agenda or benediction phase. */
   checklist: string[];
-  /** Politics was just used: the new speaker should be chosen. */
+  /** Politics or Tyrannus was just used: the new speaker should be chosen. */
   speakerPrompt: boolean;
+  /** Twilight's Fall: player who leads the benediction phase. Missing in saves before version 4. */
+  tyrantId?: string | null;
+  /** Tyrannus was just used: the new tyrant should be chosen, after the speaker. Missing in saves before version 4. */
+  tyrantPrompt?: boolean;
 }
 
 export interface StartGamePayload {
@@ -57,7 +61,10 @@ export type Action =
   | { type: 'PASS' }
   | { type: 'SET_SPEAKER'; playerId: string }
   | { type: 'DISMISS_SPEAKER_PROMPT' }
+  | { type: 'SET_TYRANT'; playerId: string }
+  | { type: 'DISMISS_TYRANT_PROMPT' }
   | { type: 'TOGGLE_CUSTODIANS' }
   | { type: 'TOGGLE_STEP'; stepId: string }
   | { type: 'END_STATUS' }
+  /** Ends the agenda or benediction phase. */
   | { type: 'END_AGENDA' };

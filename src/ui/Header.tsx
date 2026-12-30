@@ -1,12 +1,7 @@
+import { PHASE_NAMES } from '../game/log';
+import { isTwilightsFall, phaseAfterStatus } from '../game/selectors';
 import type { Phase } from '../game/types';
 import { type PhaseProps, playerById } from './util';
-
-const PHASES: { id: Phase; label: string }[] = [
-  { id: 'strategy', label: 'Strategy' },
-  { id: 'action', label: 'Action' },
-  { id: 'status', label: 'Status' },
-  { id: 'agenda', label: 'Agenda' },
-];
 
 interface Props extends PhaseProps {
   /** Label of the step undo would revert, if any. */
@@ -19,6 +14,7 @@ interface Props extends PhaseProps {
   showLog: boolean;
   onToggleLog: () => void;
   onChangeSpeaker: () => void;
+  onChangeTyrant: () => void;
   onNewGame: () => void;
 }
 
@@ -32,9 +28,15 @@ export function Header({
   showLog,
   onToggleLog,
   onChangeSpeaker,
+  onChangeTyrant,
   onNewGame,
 }: Props) {
   const speaker = playerById(state, state.speakerId);
+  const twilightsFall = isTwilightsFall(state);
+  const lastPhase = twilightsFall ? 'benediction' : 'agenda';
+  const phases: Phase[] = ['strategy', 'action', 'status', lastPhase];
+  const lastSkipped = phaseAfterStatus(state) === null;
+  const skippedTitle = twilightsFall ? 'Skipped until there is a tyrant' : 'Skipped until custodians are removed from Mecatol Rex';
   return (
     <header class="header">
       <div class="round">
@@ -42,20 +44,20 @@ export function Header({
         <span class="round-number">{state.round}</span>
       </div>
       <ol class="phases" aria-label="Phases">
-        {PHASES.map((p) => (
+        {phases.map((p) => (
           <li
-            key={p.id}
+            key={p}
             class={[
               'phase',
-              state.phase === p.id && 'current',
-              p.id === 'agenda' && !state.custodiansRemoved && 'skipped',
+              state.phase === p && 'current',
+              p === lastPhase && lastSkipped && 'skipped',
             ]
               .filter(Boolean)
               .join(' ')}
-            aria-current={state.phase === p.id ? 'step' : undefined}
-            title={p.id === 'agenda' && !state.custodiansRemoved ? 'Skipped until custodians are removed from Mecatol Rex' : undefined}
+            aria-current={state.phase === p ? 'step' : undefined}
+            title={p === lastPhase && lastSkipped ? skippedTitle : undefined}
           >
-            {p.label}
+            {PHASE_NAMES[p]}
           </li>
         ))}
       </ol>
@@ -76,10 +78,16 @@ export function Header({
         <button class="chip-button" onClick={onChangeSpeaker} title="Change speaker">
           <span class="label">Speaker</span> {speaker?.name}
         </button>
-        <label class="toggle" title="Once the custodians token is removed from Mecatol Rex, every round has an agenda phase">
-          <input type="checkbox" checked={state.custodiansRemoved} onChange={() => dispatch({ type: 'TOGGLE_CUSTODIANS' })} />
-          Custodians removed
-        </label>
+        {twilightsFall ? (
+          <button class="chip-button" onClick={onChangeTyrant} title="Change tyrant">
+            <span class="label">Tyrant</span> {playerById(state, state.tyrantId)?.name ?? 'None'}
+          </button>
+        ) : (
+          <label class="toggle" title="Once the custodians token is removed from Mecatol Rex, every round has an agenda phase">
+            <input type="checkbox" checked={state.custodiansRemoved} onChange={() => dispatch({ type: 'TOGGLE_CUSTODIANS' })} />
+            Custodians removed
+          </label>
+        )}
         <button class="ghost" onClick={onNewGame}>
           New game
         </button>

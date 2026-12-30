@@ -5,6 +5,7 @@ import {
   cardsOf,
   currentPicker,
   initiativeOrder,
+  phaseAfterStatus,
   pickOrder,
 } from './selectors';
 import type { Action, GameState, Player } from './types';
@@ -142,6 +143,12 @@ describe('action phase', () => {
     s = run(s, { type: 'SET_SPEAKER', playerId: 'p4' });
     expect(s.speakerId).toBe('p4');
     expect(s.speakerPrompt).toBe(false);
+    expect(s.tyrantPrompt).toBe(false);
+  });
+
+  it('there is no tyrant outside Twilight\'s Fall', () => {
+    const s = action5();
+    expect(reducer(s, { type: 'SET_TYRANT', playerId: 'p2' })).toBe(s);
   });
 });
 
@@ -169,6 +176,65 @@ describe('end of round', () => {
     expect(s.tradeGoods[8]).toBe(1);
     expect(currentPicker(s)?.id).toBe('p3');
   });
+});
+
+describe("Twilight's Fall", () => {
+  const startTf = (custodiansRemoved = false) =>
+    createGame({ edition: 'tf', players: mkPlayers(5), speakerId: 'p1', custodiansRemoved });
+  const actionTf = (custodiansRemoved = false) =>
+    run(startTf(custodiansRemoved), ...picks(1, 2, 3, 4, 5), { type: 'START_ACTION_PHASE' });
+  const useTyrannus: Action = { type: 'TOGGLE_CARD_USED', cardId: 3 };
+
+  it('using Tyrannus prompts for the new speaker and then the new tyrant', () => {
+    let s = run(actionTf(), useTyrannus);
+    expect(s).toMatchObject({ speakerPrompt: true, tyrantPrompt: true });
+    s = run(s, { type: 'SET_SPEAKER', playerId: 'p4' });
+    expect(s).toMatchObject({ speakerId: 'p4', speakerPrompt: false, tyrantPrompt: true });
+    s = run(s, { type: 'SET_TYRANT', playerId: 'p2' });
+    expect(s).toMatchObject({ speakerId: 'p4', tyrantId: 'p2', tyrantPrompt: false });
+  });
+
+  it('dismissing a prompt keeps the current player', () => {
+    const s = run(actionTf(), useTyrannus, { type: 'DISMISS_SPEAKER_PROMPT' }, { type: 'DISMISS_TYRANT_PROMPT' });
+    expect(s).toMatchObject({ speakerId: 'p1', tyrantId: null, speakerPrompt: false, tyrantPrompt: false });
+  });
+
+  it('marking Tyrannus unused clears both prompts', () => {
+    expect(run(actionTf(), useTyrannus, useTyrannus)).toMatchObject({ speakerPrompt: false, tyrantPrompt: false });
+  });
+
+  it('other cards do not prompt', () => {
+    expect(run(actionTf(), { type: 'TOGGLE_CARD_USED', cardId: 4 })).toMatchObject({ speakerPrompt: false, tyrantPrompt: false });
+  });
+
+  it('skips the benediction phase without a tyrant, whatever the custodians', () => {
+    const status = run(passAll(actionTf(true)), { type: 'DISMISS_TYRANT_PROMPT' });
+    expect(status.phase).toBe('status');
+    expect(phaseAfterStatus(status)).toBeNull();
+    expect(run(status, { type: 'END_STATUS' })).toMatchObject({ phase: 'strategy', round: 2 });
+  });
+
+  it('runs the benediction phase with a tyrant, who stays tyrant in the next round', () => {
+    let s = run(passAll(run(actionTf(), { type: 'SET_TYRANT', playerId: 'p2' })), { type: 'END_STATUS' });
+    expect(s).toMatchObject({ phase: 'benediction', round: 1, checklist: [] });
+    s = run(s, { type: 'TOGGLE_STEP', stepId: 'drawEdicts' });
+    expect(s.checklist).toEqual(['drawEdicts']);
+    s = run(s, { type: 'END_AGENDA' });
+    expect(s).toMatchObject({ phase: 'strategy', round: 2, checklist: [], tyrantId: 'p2', tyrantPrompt: false });
+  });
+
+  it('any player can hold the 0 token, and keeps it in the next round', () => {
+    let s = startTf();
+    expect(s.zeroTokenHolderId).toBeNull();
+    s = run(s, ...picks(1, 2, 3, 4, 5), { type: 'SET_ZERO_TOKEN', playerId: 'p5' }, { type: 'START_ACTION_PHASE' });
+    expect(s.actionTurnId).toBe('p5');
+    expect(toNextRound(s)).toMatchObject({ round: 2, zeroTokenHolderId: 'p5' });
+  });
+});
+
+it('outside Twilight\'s Fall, the 0 token returns to the Naalu player every round', () => {
+  const s = run(start(5, 'p1', ['naalu']), ...picks(1, 2, 3, 4, 5), { type: 'SET_ZERO_TOKEN', playerId: 'p5' }, { type: 'START_ACTION_PHASE' });
+  expect(toNextRound(s)).toMatchObject({ round: 2, zeroTokenHolderId: 'p1' });
 });
 
 function passAll(state: GameState): GameState {

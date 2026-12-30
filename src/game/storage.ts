@@ -5,12 +5,13 @@ import type { GameState, Phase } from './types';
 
 /**
  * Save format version. 1 = game state only; 2 = game state plus undo/redo history;
- * 3 = also the log. Older saves still load, with an empty history (1) and an empty log (1 and 2).
+ * 3 = also the log; 4 = also Twilight's Fall (edition, tyrant and benediction phase).
+ * Older saves still load, with an empty history (1) and an empty log (1 and 2).
  */
-const VERSION = 3;
+const VERSION = 4;
 export const STORAGE_KEY = 'ti4-companion:game';
 
-const PHASES: Phase[] = ['strategy', 'action', 'status', 'agenda'];
+const PHASES: Phase[] = ['strategy', 'action', 'status', 'agenda', 'benediction'];
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -74,7 +75,7 @@ export function loadSession(store: KeyValueStore | undefined = defaultStore()): 
       future?: unknown;
       log?: unknown;
     };
-    if (![1, 2, VERSION].includes(saved.version ?? 0) || !looksLikeGame(saved.state)) return emptyHistory();
+    if (![1, 2, 3, VERSION].includes(saved.version ?? 0) || !looksLikeGame(saved.state)) return emptyHistory();
     // Damaged parts must not cost the game itself: drop only the history or only the log.
     const log = looksLikeLog(saved.log) ? saved.log : [];
     if (looksLikeEntries(saved.past) && looksLikeEntries(saved.future)) {

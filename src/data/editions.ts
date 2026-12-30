@@ -1,4 +1,4 @@
-export type EditionId = 'base' | 'pok' | 'te';
+export type EditionId = 'base' | 'pok' | 'te' | 'tf';
 
 export interface PlayerColor {
   id: string;
@@ -32,6 +32,11 @@ export interface Edition {
   factionSets: EditionId[];
   /** Strategy cards that use a revised version in this edition. */
   revisedStrategyCards: number[];
+  /**
+   * The Twilight's Fall game mode: own factions with fixed colors, own strategy cards,
+   * and a benediction phase led by the tyrant instead of the agenda phase.
+   */
+  twilightsFall?: boolean;
 }
 
 export const EDITIONS: Record<EditionId, Edition> = {
@@ -63,9 +68,19 @@ export const EDITIONS: Record<EditionId, Edition> = {
     // Thunder's Edge replaces Construction and Warfare with revised versions.
     revisedStrategyCards: [4, 6],
   },
+  tf: {
+    id: 'tf',
+    name: "Twilight's Fall",
+    minPlayers: 3,
+    maxPlayers: 8,
+    colors: [...BASE_COLORS, ...POK_COLORS],
+    factionSets: ['tf'],
+    revisedStrategyCards: [],
+    twilightsFall: true,
+  },
 };
 
-export const EDITION_LIST: Edition[] = [EDITIONS.base, EDITIONS.pok, EDITIONS.te];
+export const EDITION_LIST: Edition[] = [EDITIONS.base, EDITIONS.pok, EDITIONS.te, EDITIONS.tf];
 
 export function colorById(id: string): PlayerColor | undefined {
   return [...BASE_COLORS, ...POK_COLORS].find((c) => c.id === id);
